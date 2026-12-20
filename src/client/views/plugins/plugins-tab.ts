@@ -665,16 +665,19 @@ export function createPluginsTab(deps: PluginsTabDeps) {
               ),
             ),
             React.createElement(
-              'button',
-              {
-                type: 'button',
-                className: 'ss-chip ss-checkupdates' + (updatesBusy ? ' busy' : ''),
-                disabled: updatesBusy || inventoryBroken,
-                title: updatesError || t('panelUpdateCheckHint'),
-                onClick: runUpdateCheck,
-              },
-              React.createElement(RefreshIcon, { size: 14, className: 'ss-checkupdates-icon' }),
-              t(updatesBusy ? 'panelUpdatesChecking' : 'panelCheckUpdates'),
+              Tip,
+              { text: updatesError || t('panelUpdateCheckHint') },
+              React.createElement(
+                'button',
+                {
+                  type: 'button',
+                  className: 'ss-chip ss-checkupdates' + (updatesBusy ? ' busy' : ''),
+                  disabled: updatesBusy || inventoryBroken,
+                  onClick: runUpdateCheck,
+                },
+                React.createElement(RefreshIcon, { size: 14, className: 'ss-checkupdates-icon' }),
+                t(updatesBusy ? 'panelUpdatesChecking' : 'panelCheckUpdates'),
+              ),
             ),
             React.createElement(
               'button',
