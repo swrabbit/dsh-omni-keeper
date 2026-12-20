@@ -62,7 +62,7 @@ export const DICT = {
     backupTitle: '备份与恢复',
     backupHint: '把插件设置、回收站、通知历史和第三方插件清单打包；恢复前会校验并预览。',
     backupExportButton: '导出备份',
-    backupCardMeta: '不含会话日志与插件安装包',
+    backupCardMeta: '不含会话日志与插件安装包。',
     backupExportNow: '现在导出',
     backupRestore: '恢复备份',
     backupNever: '还没有做过备份，建议先导出一次。',
