@@ -262,7 +262,15 @@ export function MainPanel(props: MainPanelProps) {
     handleScroll: handleRootScroll,
     backToTop,
     reset: resetBackTop,
-  } = useBackToTop(() => (tab === 'panels' ? panelsListRef.current : paneRef.current || rootRef.current));
+  } = useBackToTop(() => {
+    if (tab === 'panels') return panelsListRef.current;
+    // 通知等标签的滚动发生在 .ss-tabscroll；若它没在滚，说明实际滚动在外层，退到外层。
+    const pane = paneRef.current;
+    if (pane && pane.scrollTop > 0) return pane;
+    const root = rootRef.current;
+    if (root && root.scrollTop > 0) return root;
+    return pane || root;
+  });
   const rootRef = React.useRef(null);
   const exportAnchorRef = React.useRef(null);
   const panelsListRef = React.useRef(null);

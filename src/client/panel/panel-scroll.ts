@@ -9,11 +9,26 @@ import { React } from '../core/react.js';
 /** 滚动超过该距离（px）后显示「回到顶部」按钮。 */
 export const BACK_TO_TOP_THRESHOLD = 480;
 
-/** 把给定滚动容器滚回顶部；容器不支持 scrollTo 时退化为直接改 scrollTop。 */
+/** 把给定区域里真正在滚动的那一层滚回顶部。 */
 export function scrollNodeToTop(node: any): void {
   if (!node) return;
-  if (typeof node.scrollTo === 'function') node.scrollTo({ top: 0, behavior: 'smooth' });
-  else node.scrollTop = 0;
+  // 面板的滚动层可能不是传入的那个节点（标签容器、外层、内层都可能），
+  // 所以从面板根往下扫一遍，只回顶 scrollTop 已经大于 0 的容器。
+  // 不用 scrollTo({behavior:'smooth'})：在这个 Electron 环境里它对嵌套滚动层不生效。
+  const root = typeof node.closest === 'function' ? node.closest('.ss-root') || node : node;
+  const targets: any[] = [];
+  const collect = (el: any) => {
+    if (!el || el.nodeType !== 1) return;
+    if (el.scrollTop > 0) targets.push(el);
+    const kids = el.children;
+    for (let i = 0; kids && i < kids.length; i += 1) collect(kids[i]);
+  };
+  collect(root);
+  if (!targets.length) {
+    node.scrollTop = 0;
+    return;
+  }
+  for (let i = 0; i < targets.length; i += 1) targets[i].scrollTop = 0;
 }
 
 /**
