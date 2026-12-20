@@ -48,7 +48,7 @@ tag 与 Release 标题都带 `v` 前缀。推送需要代理，漏了会卡住�
 必须在**自己的终端**里跑，这一步非交互环境做不了：npm 要靠浏览器授权完成 2FA，后台调用拿不到授权链接。
 
 ```sh
-cd C:\Users\WangLei\Documents\deepseek-harness\dsh-plugin-dev\dsh-keeper
+cd C:\Users\WangLei\Documents\deepseek-harness\dsh-plugin-dev\dsh-omni-keeper
 npm publish --access public --registry=https://registry.npmjs.org
 ```
 
