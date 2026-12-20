@@ -155,17 +155,47 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
   // 自带的提示，延时（TIP_DELAY）和位置算法都与 React Tip 组件一致。
   const registerNativeTitleTips = () => {
     if (typeof document === 'undefined' || !document.body) return () => {};
+    // 气泡放在独立的固定定位层里，layer 用 contain:strict 与文档布局/绘制彻底隔离：
+    // 气泡文本与尺寸怎么变，都不会让页面重排或重绘，避免贴底时整页被挤动。
+    const layer = document.createElement('div');
+    layer.id = 'ss-tip-layer';
+    document.body.appendChild(layer);
     const bubble = document.createElement('div');
     bubble.className = 'ss-tip';
     bubble.setAttribute('role', 'tooltip');
     bubble.setAttribute('data-side', 'top');
+    bubble.style.position = 'absolute';
     bubble.style.visibility = 'hidden';
-    document.body.appendChild(bubble);
+    layer.appendChild(bubble);
     let active: HTMLElement | null = null;
     let frame = 0;
     let timer = 0;
     let shown = false;
 
+    // 贴底时滚动位置正好落在最大值上，气泡显示/隐藏引起的任何 1px 重排
+    // 都会被浏览器夹到新的上限，看上去就是整页轻微下移。这里在改动前后
+    // 比对滚动位置，只在 4px 以内的抖动时还原，不影响用户主动滚动。
+    const tabScroller = () => document.querySelector('.ss-tabscroll') as HTMLElement | null;
+    const markScroll = () => {
+      const tab = tabScroller();
+      return tab ? Math.round(tab.scrollTop) : null;
+    };
+    const guardScroll = (base: number | null) => {
+      if (base === null) return;
+      const tab = tabScroller();
+      if (!tab) return;
+      let frames = 0;
+      const tick = () => {
+        const now = Math.round(tab.scrollTop);
+        if (now !== base) {
+          // 偏差很小判为重排引起的夹取，还原；偏差大说明用户在主动滚动，放行。
+          if (Math.abs(now - base) > 4) return;
+          tab.scrollTop = base;
+        }
+        if (++frames < 15) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
     const restore = () => {
       if (!active) return;
       const saved = active.getAttribute('data-ss-saved-title');
@@ -175,6 +205,7 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
       }
     };
     const hide = () => {
+      const base = markScroll();
       if (timer) {
         clearTimeout(timer);
         timer = 0;
@@ -184,15 +215,18 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
       shown = false;
       restore();
       active = null;
+      guardScroll(base);
     };
     const place = () => {
       frame = 0;
+      const base = markScroll();
       if (!shown || !active || !bubble.textContent) return;
       const layout = computeTipLayout(active.getBoundingClientRect(), bubble);
       bubble.setAttribute('data-side', layout.side);
       bubble.style.left = `${layout.left}px`;
       bubble.style.top = `${layout.top}px`;
       bubble.style.visibility = 'visible';
+      guardScroll(base);
     };
     const schedule = () => {
       if (!shown || frame) return;
@@ -203,12 +237,14 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
     const arm = (node: HTMLElement) => {
       const text = node.getAttribute('title');
       if (!text) return;
+      const base = markScroll();
       active = node;
       node.setAttribute('data-ss-saved-title', text);
       node.removeAttribute('title');
       bubble.textContent = text;
       shown = false;
       if (timer) clearTimeout(timer);
+      guardScroll(base);
       timer = setTimeout(() => {
         timer = 0;
         shown = true;
@@ -248,6 +284,7 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
       if (frame) cancelAnimationFrame(frame);
       hide();
       bubble.remove();
+      layer.remove();
     };
   };
   ctx.effect(() => registerNativeTitleTips(), 'dsh-omni-keeper: native title tooltips');

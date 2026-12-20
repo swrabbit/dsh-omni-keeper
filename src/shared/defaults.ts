@@ -6,6 +6,7 @@ import type {
   AutoCleanAction,
   AutoCleanSettings,
   ExportFormat,
+  KeepAwakeSettings,
   KeeperSettings,
   KeeperState,
   NotifyLastChannels,
@@ -80,7 +81,19 @@ export const DEFAULT_SETTINGS: KeeperSettings = {
   // 手工触发的「自动整理」建议：客户端只做预览，
   // 用户明确确认后才执行，绝不挂后台定时器。
   autoClean: { enabled: false, idleDays: 30, sizeMb: 10, includeBlank: false, action: 'archive', excludedWorkspaces: [] },
+  // 防休眠：两个开关默认都开，但互不联动，
+  // 生效条件是「始终」或「对话时且有任务在跑」。
+  keepAwake: { dialogue: true, always: true },
 };
+
+/** 归一化防休眠设置：两个独立开关，默认都开，缺字段按默认值回落。 */
+export function normalizeKeepAwake(value: unknown): KeepAwakeSettings {
+  const raw = asRecord(value);
+  return {
+    dialogue: raw.dialogue !== false,
+    always: raw.always !== false,
+  };
+}
 
 /** 归一化单条自定义音：只取 `name` 并截到 120 字符，取不到就是空串（表示用内置音）。 */
 export function normalizeSoundEntry(value: unknown): NotifySoundEntry {

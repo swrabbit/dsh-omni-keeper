@@ -82,6 +82,14 @@ export interface AutoCleanSettings {
   excludedWorkspaces: string[];
 }
 
+/** 防休眠：两个开关各自独立，生效条件是「始终」或「对话时且有任务在跑」。 */
+export interface KeepAwakeSettings {
+  /** 对话时防止休眠：DSH 生成或恢复期间阻止系统进入睡眠。 */
+  dialogue: boolean;
+  /** 始终防止休眠：应用未关闭就一直阻止系统进入睡眠。 */
+  always: boolean;
+}
+
 /** 插件设置全集。 */
 export interface KeeperSettings {
   deleteMode: DeleteMode;
@@ -90,6 +98,7 @@ export interface KeeperSettings {
   rowPreview: RowPreviewSettings;
   notifications: NotifySettings;
   autoClean: AutoCleanSettings;
+  keepAwake: KeepAwakeSettings;
 }
 
 /** `state.json` 的根结构。 */

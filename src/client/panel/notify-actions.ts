@@ -12,7 +12,8 @@ import { showActionNote } from '../ui/action-notes.js';
 import type { ActionNoteTone } from '../ui/action-notes.js';
 import { asRecord } from '../core/format.js';
 import type { Bootstrap } from '../../types/api-types.js';
-import type { KeeperSettings } from '../../types/state.js';
+import type { KeepAwakeSettings, KeeperSettings } from '../../types/state.js';
+import { normalizeKeepAwake } from '../../shared/defaults.js';
 import type { NotifySettings } from '../../types/state.js';
 import type { ToastState } from '../ui/primitives.js';
 
@@ -103,8 +104,34 @@ export function createNotifyActions(deps: NotifyActionsDeps) {
     }, 220);
   };
 
+  // 防休眠的两个开关独立保存，直接落盘，不与通知设置的防抖合并，
+  // 否则会和 notifySaveTimerRef 抢同一个计时器。
+  const updateKeepAwake = (patch: Partial<KeepAwakeSettings>) => {
+    const current = normalizeKeepAwake(boot && boot.state && boot.state.settings ? boot.state.settings.keepAwake : null);
+    const next = normalizeKeepAwake({ ...current, ...patch });
+
+    setBoot((previous) =>
+      previous
+        ? {
+            ...previous,
+            state: {
+              ...previous.state,
+              settings: { ...((previous.state && previous.state.settings) || {}), keepAwake: next } as KeeperSettings,
+            },
+          }
+        : previous,
+    );
+
+    bridge.api('saveSettings', { settings: { keepAwake: next } }).catch((error) => {
+      setToast({ text: (t('notifySaveFailed') || 'save failed') + ': ' + (String(asRecord(error).message ?? '') || String(error)), tone: 'error' });
+    });
+  };
+
   const resetNotify = async () => {
     const previous = normalizeNotifySettings(notifySettings);
+    const previousKeepAwake = normalizeKeepAwake(
+      boot && boot.state && boot.state.settings ? boot.state.settings.keepAwake : null,
+    );
 
     if (notifySaveTimerRef.current) {
       clearTimeout(notifySaveTimerRef.current);
@@ -112,6 +139,8 @@ export function createNotifyActions(deps: NotifyActionsDeps) {
     }
 
     const defaults = normalizeNotifySettings(null);
+    // 页脚重置作用于整页，防休眠也要一起回到默认。
+    const keepAwakeDefaults = normalizeKeepAwake(null);
 
     setBoot((previousBoot) =>
       previousBoot
@@ -119,15 +148,22 @@ export function createNotifyActions(deps: NotifyActionsDeps) {
             ...previousBoot,
             state: {
               ...previousBoot.state,
-              settings: { ...((previousBoot.state && previousBoot.state.settings) || {}), notifications: defaults } as KeeperSettings,
+              settings: {
+                ...((previousBoot.state && previousBoot.state.settings) || {}),
+                notifications: defaults,
+                keepAwake: keepAwakeDefaults,
+              } as KeeperSettings,
             },
           }
         : previousBoot,
     );
 
     try {
-      await bridge.api('saveSettings', { settings: { notifications: defaults } });
-      setToast({ text: t('notifyResetDone'), undoValue: { kind: 'notify', settings: previous } });
+      await bridge.api('saveSettings', { settings: { notifications: defaults, keepAwake: keepAwakeDefaults } });
+      setToast({
+        text: t('notifyResetDone'),
+        undoValue: { kind: 'notify', settings: previous, keepAwake: previousKeepAwake },
+      });
     } catch (error) {
       setToast({ text: (t('notifySaveFailed') || 'save failed') + ': ' + (String(asRecord(error).message ?? '') || String(error)), tone: 'error' });
     }
@@ -238,6 +274,7 @@ export function createNotifyActions(deps: NotifyActionsDeps) {
   return {
     notifyNote,
     updateNotify,
+    updateKeepAwake,
     resetNotify,
     grantNotifications,
     recheckNotifications,

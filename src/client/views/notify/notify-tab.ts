@@ -7,7 +7,7 @@ import { asRecord, fmtWhen, workspaceName } from '../../core/format.js';
 import { React } from '../../core/react.js';
 import { writeUiPrefs } from '../../state/prefs.js';
 import type { Bootstrap, BootstrapWorkspace } from '../../../types/api-types.js';
-import type { NotifySettings, SoundKind } from '../../../types/state.js';
+import type { KeepAwakeSettings, NotifySettings, SoundKind } from '../../../types/state.js';
 import { BannerIcon, BellIcon, BellOffIcon, ChevronDownIcon, ExternalLinkIcon, FolderOffIcon, MoonIcon, NoteIcon, PlayIcon, ResetIcon, SpeakerIcon, UploadIcon, iconLabel } from '../../ui/icons.js';
 import { Collapse, Switch } from '../../ui/primitives.js';
 import { Tip } from '../../ui/tip.js';
@@ -47,6 +47,9 @@ export interface NotifyTabProps {
   notifyPermission: string;
   notifySettings: NotifySettings;
   notifyShown: number;
+  /** 防休眠的两个独立开关，存在设置里而不是通知配置里。 */
+  keepAwake: KeepAwakeSettings;
+  updateKeepAwake(patch: Partial<KeepAwakeSettings>): void;
   openSessionSafe(sessionId: unknown): void;
   pendingSoundGroupRef: { current: SoundKind };
   pickNotifySound(group: SoundKind): void;
@@ -77,6 +80,7 @@ export function NotifyTab(props: NotifyTabProps) {
     clearNotifySound,
     grantNotifications,
     handleNotifyScroll,
+    keepAwake,
     notifyActionsRef,
     notifyBusy,
     notifyCollapsed,
@@ -102,6 +106,7 @@ export function NotifyTab(props: NotifyTabProps) {
     setNotifyLog,
     setNotifyVisible,
     t,
+    updateKeepAwake,
     updateNotify,
     uploadNotifySound,
   } = props;
@@ -126,7 +131,10 @@ export function NotifyTab(props: NotifyTabProps) {
   // 「提醒事件」卡片已移除：任务状态事件一律提醒，
   // 现在只剩「有没有任一通道（横幅 / 声音）开着」。
   // 页脚重置作用于整页，至少有一项与默认值不同时才可点。
-  const notifyDefaults = notifySettingsAreDefault(notifySettings);
+  // 防休眠存在独立的 keepAwake 里，也要计入「是否回到默认」，
+  // 否则关掉开关后按钮一直是禁用的。两个开关默认都开。
+  const notifyDefaults =
+    notifySettingsAreDefault(notifySettings) && keepAwake.dialogue === true && keepAwake.always === true;
   const quiet = notifySettings.quiet || { enabled: false, start: '22:00', end: '08:00' };
   const row = (label: unknown, hint: unknown, control: unknown, style?: Record<string, unknown>) =>
     React.createElement(
@@ -222,6 +230,12 @@ export function NotifyTab(props: NotifyTabProps) {
       enabled: anyOn,
       lastChannels: anyOn ? { banner, sound: soundOn } : notifySettings.lastChannels,
     });
+  };
+  // 音量输入框的上下箭头与滑块共用同一套 0–100 取整口径。
+  const stepVolume = (delta: number) => {
+    const current = Number(notifySettings.volume);
+    const base = Number.isFinite(current) ? current : 100;
+    updateNotify({ volume: Math.max(0, Math.min(100, Math.round(base + delta))) });
   };
   const bannerChannel = channelSwitch(
     notifySettings.system,
@@ -613,21 +627,47 @@ export function NotifyTab(props: NotifyTabProps) {
               disabled: notifyBusy,
               onChange: (event: NotifyValueEvent) => updateNotify({ volume: Number(event.target.value) }),
             }),
-            React.createElement('input', {
-              type: 'number',
-              className: 'ss-volumenum',
-              min: 0,
-              max: 100,
-              step: 1,
-              value: notifySettings.volume,
-              disabled: notifyBusy,
-              onChange: (event: NotifyValueEvent) => {
-                const next = Number(event.target.value);
-                updateNotify({
-                  volume: Number.isFinite(next) ? Math.max(0, Math.min(100, Math.round(next))) : 100,
-                });
-              },
-            }),
+            React.createElement(
+              'span',
+              { className: 'ss-acnumwrap' },
+              React.createElement('input', {
+                type: 'number',
+                className: 'ss-acnuminput',
+                min: 0,
+                max: 100,
+                step: 1,
+                value: notifySettings.volume,
+                disabled: notifyBusy,
+                onChange: (event: NotifyValueEvent) => {
+                  const next = Number(event.target.value);
+                  updateNotify({
+                    volume: Number.isFinite(next) ? Math.max(0, Math.min(100, Math.round(next))) : 100,
+                  });
+                },
+              }),
+              React.createElement(
+                'span',
+                { className: 'ss-acarrows' },
+                React.createElement('button', {
+                  type: 'button',
+                  tabIndex: -1,
+                  className: 'ss-acarrow ss-acarrowup',
+                  'aria-label': t('autoCleanIncrease'),
+                  disabled: notifyBusy,
+                  onMouseDown: (event: { preventDefault(): void }) => event.preventDefault(),
+                  onClick: () => stepVolume(1),
+                }),
+                React.createElement('button', {
+                  type: 'button',
+                  tabIndex: -1,
+                  className: 'ss-acarrow ss-acarrowdown',
+                  'aria-label': t('autoCleanDecrease'),
+                  disabled: notifyBusy,
+                  onMouseDown: (event: { preventDefault(): void }) => event.preventDefault(),
+                  onClick: () => stepVolume(-1),
+                }),
+              ),
+            ),
             React.createElement('span', { className: 'ss-volumeunit' }, '%'),
           ),
           { alignItems: 'center', paddingTop: '14px', paddingBottom: '14px' },
@@ -760,6 +800,38 @@ export function NotifyTab(props: NotifyTabProps) {
               ),
             ),
           ),
+    ),
+    React.createElement(
+      'div',
+      { className: 'ss-card ss-notifycard ss-keepawakecard' },
+      React.createElement(
+        'h4',
+        null,
+        t('keepAwakeTitle'),
+        // 测试阶段的标记：标题后的 Beta 胶囊，说明用统一的气泡层呈现
+        React.createElement('span', { className: 'ss-betatag', title: t('keepAwakeBetaHint') }, t('keepAwakeBeta')),
+      ),
+      row(
+        t('keepAwakeDialogue'),
+        t('keepAwakeDialogueHint'),
+        React.createElement(Switch, {
+          checked: keepAwake.dialogue === true,
+          label: t('keepAwakeDialogue'),
+          disabled: notifyBusy,
+          onChange: (value: boolean) => updateKeepAwake({ dialogue: value }),
+        }),
+      ),
+      row(
+        t('keepAwakeAlways'),
+        t('keepAwakeAlwaysHint'),
+        React.createElement(Switch, {
+          checked: keepAwake.always === true,
+          label: t('keepAwakeAlways'),
+          disabled: notifyBusy,
+          onChange: (value: boolean) => updateKeepAwake({ always: value }),
+        }),
+        { borderBottom: 'none' },
+      ),
     ),
     React.createElement(
       'div',

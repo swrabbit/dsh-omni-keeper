@@ -17,7 +17,8 @@ import { cleanBlankSessions, deleteSessions, deleteSessionsPermanently, purgeSes
 import { asRecord, assertSessionId, errorCode, errorMessage, fail, readState, writeState } from './state.js';
 import { openWorkspacePath } from './workspace.js';
 import { EXPORT_FORMATS, PLUGIN_VERSION } from '../shared/constants.js';
-import { DEFAULT_SETTINGS, normalizeAutoCleanSettings, normalizeNotificationSettings, normalizeRowPreview } from '../shared/defaults.js';
+import { DEFAULT_SETTINGS, normalizeAutoCleanSettings, normalizeKeepAwake, normalizeNotificationSettings, normalizeRowPreview } from '../shared/defaults.js';
+import { refreshKeepAwake } from './power.js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { DeleteMode, ExportFormat } from '../types/state.js';
 import type { StatePayload } from '../types/api-types.js';
@@ -216,8 +217,16 @@ export function createApi(ctx: DshHostCtx) {
           ...asRecord(patch.autoClean),
         });
       }
+      if (patch.keepAwake && typeof patch.keepAwake === 'object') {
+        state.settings.keepAwake = normalizeKeepAwake({
+          ...state.settings.keepAwake,
+          ...asRecord(patch.keepAwake),
+        });
+      }
       const saved = writeState(state);
       invalidateBootstrap();
+      // 防休眠开关即时生效，不等下一次会话事件。
+      if (patch.keepAwake) refreshKeepAwake(ctx);
       return { state: saved };
     },
     resetSettings: async (_payload: unknown): Promise<StatePayload> => {

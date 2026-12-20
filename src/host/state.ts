@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { KeeperState } from '../types/state.js';
 import { stateFile, workspaceFile } from './paths.js';
-import { normalizeAutoCleanSettings, normalizeExportFormat, normalizeNotificationSettings, normalizeRowPreview } from '../shared/defaults.js';
+import { normalizeAutoCleanSettings, normalizeExportFormat, normalizeKeepAwake, normalizeNotificationSettings, normalizeRowPreview } from '../shared/defaults.js';
 
 /**
  * 把任意读入值收成对象：非对象（含 null / 数组以外的基本类型）一律当空对象。
@@ -74,6 +74,7 @@ export function readState(): KeeperState {
       rowPreview: normalizeRowPreview(settings.rowPreview),
       notifications: normalizeNotificationSettings(settings.notifications),
       autoClean: normalizeAutoCleanSettings(settings.autoClean),
+      keepAwake: normalizeKeepAwake(settings.keepAwake),
     },
     updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0,
   };
@@ -91,6 +92,7 @@ export function writeState(state: KeeperState): KeeperState {
       rowPreview: normalizeRowPreview(state.settings?.rowPreview),
       notifications: normalizeNotificationSettings(state.settings?.notifications),
       autoClean: normalizeAutoCleanSettings(state.settings?.autoClean),
+      keepAwake: normalizeKeepAwake(state.settings?.keepAwake),
     },
     updatedAt: Date.now(),
   };

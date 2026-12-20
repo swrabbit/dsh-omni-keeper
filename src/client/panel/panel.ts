@@ -6,6 +6,7 @@
  */
 import { MORE_PANEL_ID, MORE_ROW_BROWSE, MORE_ROW_CREATE, PANEL_ID, PLUGINS_PANEL_ID, SELF_BUNDLES } from '../../shared/constants.js';
 
+import { normalizeKeepAwake } from '../../shared/defaults.js';
 import { normalizeNotifySettings, notifyUnreadCount } from '../views/notify/notify-policy.js';
 
 import { TrashTab } from '../views/trash/trash-tab.js';
@@ -361,6 +362,9 @@ export function MainPanel(props: MainPanelProps) {
 
   const notifySettings = normalizeNotifySettings(
     boot && boot.state && boot.state.settings ? boot.state.settings.notifications : null,
+  );
+  const keepAwake = normalizeKeepAwake(
+    boot && boot.state && boot.state.settings ? boot.state.settings.keepAwake : null,
   );
 
   // 面板列表变更计数收在 use-panel-events。
@@ -971,6 +975,7 @@ export function MainPanel(props: MainPanelProps) {
     pickNotifySound,
     uploadNotifySound,
     clearNotifySound,
+    updateKeepAwake,
   } = createNotifyActions({
     t,
     bridge,
@@ -1179,6 +1184,7 @@ export function MainPanel(props: MainPanelProps) {
                             clearNotifySound,
                             grantNotifications,
                             handleNotifyScroll,
+                            keepAwake,
                             notifyActionsRef,
                             notifyBusy,
                             notifyCollapsed,
@@ -1204,6 +1210,7 @@ export function MainPanel(props: MainPanelProps) {
                             setNotifyLog,
                             setNotifyVisible,
                             t,
+                            updateKeepAwake,
                             updateNotify,
                             uploadNotifySound,
                           })

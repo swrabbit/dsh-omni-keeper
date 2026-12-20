@@ -5,6 +5,7 @@
  * 原先是 MainPanel 内的一组闭包函数；搬成工厂后由 MainPanel 传入 deps 并解构返回值。
  */
 import { asRecord, fmtBytes } from '../core/format.js';
+import { normalizeKeepAwake } from '../../shared/defaults.js';
 import { AlertIcon, TrashIcon } from '../ui/icons.js';
 import type { Bootstrap } from '../../types/api-types.js';
 import type { SessionListRow } from '../views/sessions/sessions-tab.js';
@@ -19,6 +20,8 @@ export interface ToastUndoValue {
   kind: 'restore' | 'unarchive' | 'notify';
   ids?: string[];
   settings?: unknown;
+  /** notify 重置时一并被改写的防休眠设置，撤销时要一起回滚。 */
+  keepAwake?: unknown;
 }
 
 /** 动作层用到的 bridge 面：调宿主 api 与应用侧栏隐藏。 */
@@ -359,7 +362,14 @@ export function createPanelActions(deps: PanelActionsDeps) {
     if (value.kind === 'notify') {
       setBusy(true);
       try {
-        await bridge.api('saveSettings', { settings: { notifications: value.settings } });
+        // 重置时防休眠也被改写，撤销要一起回滚。
+        const restoreKeepAwake =
+          value.keepAwake === undefined ? null : normalizeKeepAwake(value.keepAwake);
+        await bridge.api('saveSettings', {
+          settings: restoreKeepAwake
+            ? { notifications: value.settings, keepAwake: restoreKeepAwake }
+            : { notifications: value.settings },
+        });
         setBoot((previous) =>
           previous
             ? {
@@ -369,6 +379,7 @@ export function createPanelActions(deps: PanelActionsDeps) {
                   settings: {
                     ...((previous.state && previous.state.settings) || {}),
                     notifications: value.settings,
+                    ...(restoreKeepAwake ? { keepAwake: restoreKeepAwake } : {}),
                   } as KeeperSettings,
                 },
               }

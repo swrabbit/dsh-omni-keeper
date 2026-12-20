@@ -6,11 +6,10 @@
  */
 import { React } from '../core/react.js';
 import { ArrowUpIcon } from '../ui/icons.js';
-import { Tip } from '../ui/tip.js';
+import { SearchDrawer, StatsDrawer, DrawerTip } from './panel-drawers.js';
 import { Toast } from '../ui/primitives.js';
 import type { ToastState } from '../ui/primitives.js';
 import { DRAWER_DEFAULT_WIDTH } from '../state/prefs.js';
-import { SearchDrawer, StatsDrawer, DrawerTip } from './panel-drawers.js';
 import type { DrawerRect, DrawerShellProps, DrawerTipState } from './panel-drawers.js';
 import type { SearchBodyDeps } from '../views/sessions/sessions-search.js';
 import type { StatsTabDeps } from '../views/stats/stats-tab.js';
@@ -117,18 +116,14 @@ export function PanelFooter(props: PanelFooterProps) {
     null,
     showBackTop
       ? React.createElement(
-          Tip,
-          { text: t('backToTop') },
-          React.createElement(
-            'button',
-            {
-              type: 'button',
-              className: 'ss-backtop',
-              'aria-label': t('backToTop'),
-              onClick: backToTop,
-            },
-            React.createElement(ArrowUpIcon, { size: 16 }),
-          ),
+          'button',
+          {
+            type: 'button',
+            className: 'ss-backtop',
+            'aria-label': t('backToTop'),
+            onClick: backToTop,
+          },
+          React.createElement(ArrowUpIcon, { size: 16 }),
         )
       : null,
     React.createElement(SearchDrawer, {

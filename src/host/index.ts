@@ -6,6 +6,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createApi, readBody, writeError, writeOk, type KeeperApi } from './api.js';
 import { pendingUpdateProgress } from './plugins-update.js';
 import { installNotificationWatchers } from './notify-watchers.js';
+import { installKeepAwakeWatchers } from './power.js';
 import { migrateLegacyData, trashRoot } from './paths.js';
 import { finishRename } from './finish-rename.js';
 import { sessionDetails, sessionInfo } from './sessions-read.js';
@@ -90,6 +91,8 @@ export function apply(ctx: DshHostCtx): void {
   }, 'dsh-omni-keeper: storage directories');
 
   ctx.effect(() => installNotificationWatchers(ctx), 'dsh-omni-keeper: notification watchers');
+
+  ctx.effect(() => installKeepAwakeWatchers(ctx), 'dsh-omni-keeper: keep awake');
 
   ctx.effect(() => {
     // DSH 0.3+ 在根上下文强制 `inject`；进度订阅按尽力处理，

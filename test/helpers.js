@@ -35,6 +35,7 @@ const hostParts = [
   'host/notify-queue.js',
   'host/notify-watchers.js',
   'host/notify-sound.js',
+  'host/power.js',
   'host/plugins-inventory.js',
   'host/plugins-update.js',
   'host/plugins-actions.js',
@@ -248,6 +249,16 @@ export function loadBackupRestore() {
     (inventory) => inventory.items || [],
   );
   return { fn, calls };
+}
+
+export function loadKeepAwake() {
+  /* 防休眠只测纯逻辑：模式判定与三平台命令构造，进程启停交给真机验证。 */
+  const code = [
+    extractConst(hostSrc, 'WIN_EXECUTION_FLAGS'),
+    extractFunction(hostSrc, 'decideKeepAwake'),
+    extractFunction(hostSrc, 'buildKeepAwakeCommand'),
+  ].join('\n');
+  return new Function(`${code}\nreturn { decideKeepAwake, buildKeepAwakeCommand };`)();
 }
 
 export function loadCompareVersions() {
