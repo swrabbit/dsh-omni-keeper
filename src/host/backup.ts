@@ -484,7 +484,7 @@ export async function backupInspect(ctx: DshHostCtx, payload: unknown): Promise<
 }
 
 /**
- * 从备份恢复：按 `step` 分段执行设置、回收站、通知与插件，默认全部执行。
+ * 恢复备份：按 `step` 分段执行设置、回收站、通知与插件，默认全部执行。
  * 回收站撞上同名条目时按 skip / rename / overwrite 处理，越界路径一律跳过并记错误。
  */
 export async function backupRestore(ctx: DshHostCtx, payload: unknown): Promise<BackupRestoreResult> {
