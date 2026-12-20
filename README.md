@@ -26,22 +26,22 @@ DSH 管家是一个带左侧栏入口的 DSH 插件。它把散落在 DSH 各处
 
 | 会话管理 | 通知中心 |
 | --- | --- |
-| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/01-sessions.png?v=0.6.3) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/02-notifications.png?v=0.6.3) |
+| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/01-sessions.png?v=0.6.4) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/02-notifications.png?v=0.6.4) |
 
 | 插件管理 | 回收站 |
 | --- | --- |
-| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/03-plugins.png?v=0.6.3) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/04-trash.png?v=0.6.3) |
+| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/03-plugins.png?v=0.6.4) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/04-trash.png?v=0.6.4) |
 
 <details>
 <summary>更多界面截图</summary>
 
 | 任务状态通知 | 静音规则 |
 | --- | --- |
-| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.6.3) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.6.3) |
+| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.6.4) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.6.4) |
 
 | 其他已加载插件 | 插件详情 |
 | --- | --- |
-| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/07-plugins-other.png?v=0.6.3) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.6.3) |
+| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/07-plugins-other.png?v=0.6.4) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.6.4) |
 
 </details>
 
@@ -104,6 +104,8 @@ DSH 管家是一个带左侧栏入口的 DSH 插件。它把散落在 DSH 各处
 - **快速跳转**：按 `Ctrl+Alt+K`（macOS `⌘+Option+K`，可在「设置 → DSH 管家 → 快捷键」修改）打开面板；支持跨工作区搜索会话、工作区、设置分页、插件入口与操作，输入 ≥2 个字符后还会在后台搜索会话正文，命中以「对话内容」组显示并可回车打开；可用 chips 在全部 / 管家 / 设置 / 插件 / 工作区 / 会话之间过滤，按最近使用排序，列表滚动到底自动加载。会话管理页工具栏也有入口。
   可直接打开各管理标签、宿主设置分页、对应插件面板（失败时回退到插件管理并带过滤）、恢复回收站会话、复制 Session ID，以及全部标为已读 / 清空通知历史 / 打开数据目录 / 刷新数据。
 - 点击通知直接切换到对应会话；可一键恢复默认设置。
+- **防休眠**（Beta）：在生成回复时或应用运行期间阻止系统进入睡眠，避免长任务因休眠断网中断；
+  「对话时」与「始终」是两个独立开关，默认都开。
 - 桌面通知不可用时，自动回落到应用内角标提示。
 
 ### 插件管理
@@ -262,8 +264,7 @@ npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户�
 
 ## 更新日志
 
-### 未发布
-
+### 0.6.4 - 2026-12-20
 **新增**
 
 - 新增防休眠设置，可在生成回复时或应用运行期间阻止系统进入睡眠。
@@ -278,34 +279,6 @@ npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户�
 **修复**
 
 - 修复插件检查更新按钮点击后弹出默认提示问题。
-
-### 0.6.3 - 2026-12-19
-**新增**
-
-- 新增面板顶部的「备份与恢复」入口，查看上次备份、导出和恢复都在这一个弹窗里。
-- 新增恢复前的预览步骤，先看清备份里有什么再决定恢复哪几项。
-
-**优化**
-
-- 优化插件面板详情的字段显示。
-- 优化备份弹窗排版，状态、时间和打开文件夹收进同一行，按钮移到右侧。
-- 优化备份说明里的格式标记，与描述同段显示，左边缘和上方文字对齐。
-- 优化导出备份的路径显示，按目录换行，文件名不再断开。
-- 优化恢复弹窗高度，长内容在窗内滚动，底部按钮始终可见。
-- 优化恢复流程，点「开始恢复」后自动滚到进度卡片。
-- 优化「从备份恢复」两个步骤的标题，彼此区分开。
-- 优化恢复弹窗的关闭按钮，与标题同高。
-- 优化「快速跳转」和「会话自动整理」按钮，图标与文字重新居中。
-
-**修复**
-
-- 修复打开面板时闪一下「还没做过备份」的问题。
-- 修复插件管理里「DSH 管家」自己的禁用按钮，现已置灰。
-- 修复小窗口下「从备份恢复」底部按钮被挤出弹窗的问题。
-
-**变更**
-
-- 备份与恢复弹窗改为平铺布局，去掉了里层卡片。
 
 更早版本见 [CHANGELOG.md](https://github.com/swrabbit/dsh-omni-keeper/blob/main/CHANGELOG.md) 与 [GitHub Releases](https://github.com/swrabbit/dsh-omni-keeper/releases)。
 
