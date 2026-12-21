@@ -1,6 +1,6 @@
 {
   "name": "dsh-omni-keeper",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "description": "DSH Omni Keeper — manage DSH workspace sessions, plugins, sidebar entries, and notifications in one place. DSH 管家：集中管理 DSH 的会话、插件、侧栏入口与通知。",
   "icon": "icon.svg",
   "type": "module",

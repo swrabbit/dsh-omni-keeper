@@ -26,22 +26,22 @@ DSH 管家是一个带左侧栏入口的 DSH 插件。它把散落在 DSH 各处
 
 | 会话管理 | 通知中心 |
 | --- | --- |
-| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/01-sessions.png?v=0.6.4) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/02-notifications.png?v=0.6.4) |
+| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/01-sessions.png?v=0.6.5) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/02-notifications.png?v=0.6.5) |
 
 | 插件管理 | 回收站 |
 | --- | --- |
-| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/03-plugins.png?v=0.6.4) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/04-trash.png?v=0.6.4) |
+| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/03-plugins.png?v=0.6.5) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/04-trash.png?v=0.6.5) |
 
 <details>
 <summary>更多界面截图</summary>
 
 | 任务状态通知 | 静音规则 |
 | --- | --- |
-| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.6.4) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.6.4) |
+| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.6.5) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.6.5) |
 
 | 其他已加载插件 | 插件详情 |
 | --- | --- |
-| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/07-plugins-other.png?v=0.6.4) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.6.4) |
+| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/07-plugins-other.png?v=0.6.5) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.6.5) |
 
 </details>
 
@@ -251,8 +251,7 @@ dsh plugin --profile desktop update dsh-omni-keeper@latest
 
 ## 更新日志
 
-### 未发布
-
+### 0.6.5 - 2026-12-21
 **新增**
 
 - 会话管理页新增全局全选，可一次选中当前筛选下的全部会话。
@@ -272,22 +271,6 @@ dsh plugin --profile desktop update dsh-omni-keeper@latest
 - 修复插件管理页与回收站页顶部比通知管理页低一截的问题。
 - 修复单包多入口的第三方插件点更新提示「未找到该插件」的问题。
 - 修复插件管理页已声明引擎范围的第三方插件被显示成「未声明」的问题。
-
-### 0.6.4 - 2026-12-20
-**新增**
-
-- 新增防休眠设置，可在生成回复时或应用运行期间阻止系统进入睡眠。
-
-**优化**
-
-- 优化恢复入口的按钮文案。
-- 优化通知页音量输入框样式，与自动整理的大小阈值输入框保持一致。
-- 优化辅助文字颜色，通知页小字、会话列表元信息、插件版本与标签统一为更浅一档。
-- 优化禁用状态按钮的文字与图标颜色，与不可卸载提示保持一致。
-
-**修复**
-
-- 修复插件检查更新按钮点击后弹出默认提示问题。
 
 更早版本见 [CHANGELOG.md](https://github.com/swrabbit/dsh-omni-keeper/blob/main/CHANGELOG.md) 与 [GitHub Releases](https://github.com/swrabbit/dsh-omni-keeper/releases)。
 

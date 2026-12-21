@@ -16,7 +16,7 @@ export const API_PATH = '/dsh-omni-keeper/api';
 export const API_BASE = `${API_PATH}/`;
 
 /** 插件版本：发版由 `scripts/release.mjs` 按 `package.json` 改写，`test/release.test.js` 断言两者一致。 */
-export const PLUGIN_VERSION = '0.6.4';
+export const PLUGIN_VERSION = '0.6.5';
 
 /** 面板列表里常驻的「更多」入口，以及它下面两行的 id。 */
 export const MORE_PANEL_ID = 'more';
