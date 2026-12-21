@@ -122,6 +122,9 @@ function startBlocker(ctx: DshHostCtx, mode: KeepAwakeMode): void {
     return;
   }
   blocker = { mode, child };
+  // 子进程不拖住事件循环：宿主本来就常驻，退出后子进程会按父 pid 探测自己在 20 秒内退掉。
+  // 少了这一句，任何 import 插件入口的测试（建了 ctx、跑完就结束）都会被它挂住不退出。
+  child.unref();
   child.once('error', (error) => {
     if (blocker && blocker.child === child) blocker = null;
     try {
