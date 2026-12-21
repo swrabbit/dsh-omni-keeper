@@ -628,11 +628,14 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-detail{--ss-detail-bg:color-mix(in srgb,var(--ss-surface) 90%,#000 10%);position:relative;padding:10px 12px 12px 34px;background:var(--ss-detail-bg);border-radius:10px;margin:9px 0 8px}
 .ss-detail::before{content:'';position:absolute;top:-8px;left:30px;width:0;height:0;pointer-events:none;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:9px solid var(--ss-detail-bg)}
 body:not([data-ds-dark-theme]) .ss-detail{--ss-detail-bg:color-mix(in srgb,var(--dsw-alias-label-primary) 4%,var(--dsw-alias-bg-layer-1))}
-.ss-detail-anim{display:grid;grid-template-rows:1fr;min-height:0;overflow:hidden;transition:height .26s cubic-bezier(.2,0,0,1)}
+.ss-detail-anim{display:grid;grid-template-rows:1fr;min-height:0;overflow:hidden;contain:layout paint;transition:height .26s cubic-bezier(.2,0,0,1)}
 .ss-detail-anim.open{animation:ss-detail-in .26s cubic-bezier(.2,0,0,1) both}
 .ss-detail-anim.closing{pointer-events:none}
 .ss-detail-anim > *{min-width:0;min-height:0}
 @keyframes ss-detail-in{from{grid-template-rows:0fr}to{grid-template-rows:1fr}}
+/* 「其它已加载插件」动辄几百行：屏幕外的行交给浏览器跳过布局与绘制，
+   展开某行详情时就不用为整张名单重排；auto 尺寸记忆避免滚动条抖动。 */
+.ss-panelitem-lazy{content-visibility:auto;contain-intrinsic-size:auto 44px}
 .ss-detailgrid{display:grid;grid-template-columns:minmax(0,0.94fr) minmax(0,1.06fr);gap:6px 12px}
 .ss-detailrow{display:flex;gap:8px;font-size:11px;line-height:18px;min-width:0;align-items:center;min-height:18px}
 .ss-detailrow:last-child .ss-detailval{white-space:normal;overflow:visible;text-overflow:clip}

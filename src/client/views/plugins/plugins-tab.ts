@@ -913,7 +913,7 @@ export function createPluginsTab(deps: PluginsTabDeps) {
                 );
                 return React.createElement(
                   'div',
-                  { key: rowKey, className: 'ss-panelitem' },
+                  { key: rowKey, className: 'ss-panelitem ss-panelitem-lazy' },
                   row,
                   renderDetailBlock(rowKey, () => pluginDetails(item)),
                 );
