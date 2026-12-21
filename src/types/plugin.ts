@@ -11,8 +11,8 @@ export type PluginScope = 'global' | 'session';
 /** 行内「来源」徽标的分组键，与 `views/plugins/catalog.ts` 的 `originKeyOf()` 对应。 */
 export type PluginOriginKey = 'builtin' | 'official' | 'local' | 'preset' | 'thirdparty' | 'unknown';
 
-/** 兼容性徽标色调。 */
-export type CompatTone = 'on' | 'off' | 'warn' | 'failed';
+/** 兼容性徽标色调；`reading` 表示宿主要求还在读取。 */
+export type CompatTone = 'on' | 'off' | 'warn' | 'failed' | 'reading';
 
 /**
  * 宿主可能给的本地化文本：要么已经是单一字符串，要么是 `{ zh: '…', en: '…' }` 多语言表。
@@ -49,6 +49,14 @@ export interface PluginInventoryItem {
   /** 只在补丁残留的「幽灵行」上出现。 */
   disabledByProfile?: boolean;
   version: string | null;
+  /**
+   * 该插件包 package.json 里 `engines.dsh` 的声明值。
+   * 宿主清单接口不提供这一项，由本插件按包名回读 profile 下的包清单补上；
+   * null 表示没读到或没声明，配合 `engineUnreadable` 区分两者。
+   */
+  engineRange?: string | null;
+  /** 回读该插件包清单失败（文件缺失或解析失败）时为 true。 */
+  engineUnreadable?: boolean;
   official: boolean | null;
   /** bundle 的可用性来源，例如 `installation`。 */
   availability: string | null;

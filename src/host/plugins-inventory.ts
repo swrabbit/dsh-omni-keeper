@@ -8,9 +8,12 @@ import type {
   PluginPresetInfo,
   PluginScope,
 } from '../types/plugin.js';
+import fs from 'node:fs';
+import path from 'node:path';
 import { BUILTIN_TITLES_ZH, CJK_TEXT } from './constants.js';
 import { asRecord } from './state.js';
 import { readDisabledPatches } from './patch.js';
+import { profileDir } from './paths.js';
 
 /* ------------------------------------------------------------- 插件清单 */
 
@@ -78,6 +81,55 @@ interface PresetRow {
   enabled: boolean | 'conditional';
   condition: string | null;
   fiberState: string | null;
+}
+
+/** 一个插件的引擎声明读取结果：`range` 为声明值，`unreadable` 表示连包清单都没读到。 */
+export interface EngineRangeInfo {
+  range: string | null;
+  unreadable: boolean;
+}
+
+/**
+ * 包名候选：清单里的 moduleName 有时带入口后缀（`@scope/pkg/dsh`、`pkg/entry`），
+ * 直接拼路径会落到入口目录上，所以按「整串 → 前两段 → 第一段」依次试。
+ */
+function engineNameCandidates(name: string): string[] {
+  const segments = name.split('/').filter(Boolean);
+  const candidates = [name];
+  if (segments.length > 2) candidates.push(segments.slice(0, 2).join('/'));
+  if (segments.length > 1 && !name.startsWith('@')) candidates.push(segments[0] ?? name);
+  return candidates.filter((value, index) => value && candidates.indexOf(value) === index);
+}
+
+/**
+ * 按包名回读 profile 里已装包的 package.json，取 `engines.dsh`。
+ * 宿主清单接口只给版本、来源这些字段，引擎声明只能从包自己的清单里拿。
+ */
+export function readEngineRange(moduleName: unknown, version?: unknown): EngineRangeInfo {
+  const name = typeof moduleName === 'string' ? moduleName.trim() : '';
+  // 内置包随 DSH 安装、不落在 profile 里，读了也只会报缺失，直接跳过。
+  if (!name || name.startsWith('@deepseek-ai/')) return { range: null, unreadable: false };
+  const expected = typeof version === 'string' ? version.trim() : '';
+  let readable = false;
+  for (const candidate of engineNameCandidates(name)) {
+    const file = path.join(profileDir(), 'node_modules', ...candidate.split('/'), 'package.json');
+    try {
+      const meta = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+        name?: unknown;
+        version?: unknown;
+        engines?: { dsh?: unknown };
+      };
+      // 同名包可能装着别的版本，版本对不上就继续看下一个候选。
+      if (expected && typeof meta.version === 'string' && meta.version !== expected) continue;
+      readable = true;
+      const declared = meta.engines && typeof meta.engines.dsh === 'string' ? meta.engines.dsh.trim() : '';
+      return { range: declared || null, unreadable: false };
+    } catch {
+      // 这个候选下没有包清单，换下一个。
+    }
+  }
+  // 一个候选都没读到文件，才算「读不到」。
+  return { range: null, unreadable: !readable };
 }
 
 function asPluginManager(value: unknown): PluginManagerLike | null {
@@ -338,7 +390,11 @@ export async function readPluginInventory(ctx: DshHostCtx): Promise<PluginInvent
       icon: info?.icon ?? null,
     });
   }
-  const allItems = items.concat(ghosts);
+  // 引擎声明由本插件回读包清单补上；宿主清单接口没有这个字段。
+  const allItems = items.concat(ghosts).map((item) => {
+    const engine = readEngineRange(item.moduleName, item.version);
+    return { ...item, engineRange: engine.range, engineUnreadable: engine.unreadable };
+  });
   const value: PluginInventory = failure
     ? { supported: true, items: allItems, warning: failure }
     : { supported: true, items: allItems };

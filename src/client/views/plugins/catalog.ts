@@ -7,7 +7,13 @@
  * `PluginInventoryItem`，页面里所有「拿一行」的函数都收 `PluginInventoryItem | null`。
  */
 
-import { compatibilityLabel, compatibilityReasonLabel, compatibilityState } from '../../core/semver.js';
+import {
+  compatibilityLabel,
+  compatibilityReasonLabel,
+  compatibilityState,
+  detectClientDshVersion,
+  judgeCompatibility,
+} from '../../core/semver.js';
 import { asRecord } from '../../core/format.js';
 import { React } from '../../core/react.js';
 import type {
@@ -277,6 +283,17 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
     panelId?: string | null,
   ): string => t(ORIGIN_LABELS[originKeyOf(item, panelId)] || 'panelThirdParty');
 
+  // 声明里的比较符紧贴版本号（`>=0.2.1-rc.1 <0.4.0-0`），展示时统一补空格，
+  // 需要时再加 `DSH ` 前缀；判定仍用原始字符串，不动数据。
+  const formatRangeText = (range: string, withPrefix: boolean): string => {
+    const text = String(range || '')
+      .replace(/([<>=^~]+)\s*/gu, '$1 ')
+      .replace(/\s+/gu, ' ')
+      .trim();
+    if (!text) return '';
+    return withPrefix ? 'DSH ' + text : text;
+  };
+
   const compatInfo = (
     panelId: string | null | undefined,
     item: PluginInventoryItem | null | undefined,
@@ -287,23 +304,59 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
       const tone: CompatTone =
         state.satisfied === true ? 'on' : state.satisfied === false ? 'failed' : 'warn';
       const reason = state.satisfied === true ? '' : compatibilityReasonLabel(boot, t);
-      return { text: compatibilityLabel(boot, t), reason, tone, range: state.range || '' };
+      return {
+        text: compatibilityLabel(boot, t),
+        reason,
+        tone,
+        range: formatRangeText(state.range || '', true),
+      };
     }
-    if (!item || isHostBundle(item) || isInternalNode(item)) {
+    // 清单还没回来：宿主要求尚未读到，这时按「正在读取」显示，不能急着写「未声明」。
+    if (inventory == null) {
+      return { text: t('compatReading'), reason: t('compatReadingHint'), tone: 'reading', range: '' };
+    }
+    if (!item) {
+      return { text: t('compatUnknown'), reason: t('compatNoItemHint'), tone: 'off', range: '' };
+    }
+    if (isHostBundle(item) || isInternalNode(item)) {
       return { text: t('compatOk'), reason: t('compatHostHint'), tone: 'on', range: '' };
     }
-    const preset = item.readOnlyReason === 'preset-managed';
+    const declared = typeof item.engineRange === 'string' ? item.engineRange.trim() : '';
+    if (!declared) {
+      // 包清单读不到和「确实没声明」是两件事，文案要分开说。
+      if (item.engineUnreadable === true) {
+        return { text: t('compatUnknown'), reason: t('compatUnreadableHint'), tone: 'off', range: '' };
+      }
+      if (item.readOnlyReason === 'preset-managed') {
+        return { text: t('compatUndeclared'), reason: t('compatPresetHint'), tone: 'off', range: '' };
+      }
+      return { text: t('compatUndeclared'), reason: t('compatUndeclaredHint'), tone: 'off', range: '' };
+    }
+    const state = judgeCompatibility(detectClientDshVersion(boot), declared);
+    // 兼容时只说「已声明兼容范围」，具体范围在上一行的「兼容范围」里，不再重复；
+    // 不兼容时才把宿主版本带出来，说清为什么不行。
+    const reason =
+      state.reason === 'ok'
+        ? t('compatReasonOk')
+        : state.reason === 'mismatch'
+          ? t('compatReasonMismatch').replace('{version}', state.version)
+          : state.reason === 'missing-version'
+            ? t('compatReasonNoVersion')
+            : t('compatReasonUnparsable');
     return {
-      text: t('compatUndeclared'),
-      reason: preset ? t('compatPresetHint') : t('compatUndeclaredHint'),
-      tone: 'off',
-      range: '',
+      text:
+        state.satisfied === true ? t('compatOk') : state.satisfied === false ? t('compatBad') : t('compatUnknown'),
+      reason,
+      tone: state.satisfied === true ? 'on' : state.satisfied === false ? 'failed' : 'warn',
+      range: formatRangeText(declared, true),
     };
   };
 
   const panelCompatChip = (panelId: string | null | undefined, item: PluginInventoryItem | null | undefined): unknown => {
     const info = compatInfo(panelId, item);
-    return React.createElement('span', { className: 'ss-tag ' + info.tone, title: info.reason }, info.text);
+    // 行内徽标比详情窄，读取中只说「读取中」，详情里用完整句子。
+    const text = info.tone === 'reading' ? t('compatReadingShort') : info.text;
+    return React.createElement('span', { className: 'ss-tag ' + info.tone, title: info.reason }, text);
   };
 
   const compatDetailNode = (compat: PluginCompatInfo): unknown => {

@@ -45,6 +45,7 @@ body[data-ds-dark-theme]{--ss-line:var(--dsw-alias-border-l1);--ss-line-w:1px;--
 .ss-tag.failed{color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 13%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 34%,transparent)}
 .ss-tag.warn{color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 12%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 34%,transparent)}
 .ss-tag.off{color:color-mix(in srgb,var(--dsw-alias-label-tertiary,var(--dsw-alias-label-secondary)) 62%,transparent)}
+.ss-tag.reading{color:color-mix(in srgb,var(--dsw-alias-label-tertiary,var(--dsw-alias-label-secondary)) 78%,transparent);background:transparent;border-style:dashed}
 .ss-tag.disabled{color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 32%,transparent)}
 .ss-tag.scope-global,.ss-tag.scope-session,.ss-tag.scope-both{color:color-mix(in srgb,var(--dsw-alias-label-tertiary,var(--dsw-alias-label-secondary)) 78%,transparent);background:transparent;border-color:var(--ss-line)}
 .ss-updatetagwrap{display:inline-flex;align-items:center;margin-left:6px;line-height:0}
@@ -663,6 +664,11 @@ body:not([data-ds-dark-theme]) .ss-detail{--ss-detail-bg:color-mix(in srgb,var(-
 .ss-compat-failed{color:var(--dsw-alias-state-error-primary)}
 .ss-compat-warn{color:var(--dsw-alias-state-warn-primary)}
 .ss-compat-off{color:var(--dsw-alias-label-secondary)}
+.ss-compat-reading{color:var(--dsw-alias-label-secondary)}
+/* 详情键值区里的状态值（加载状态「已启用」、兼容性「兼容」）改用普通文案色，
+   一排键值里不再单独亮绿，跟其他值保持同一色阶。 */
+.ss-detail .ss-phase-active{color:var(--dsw-alias-label-primary)}
+.ss-detail .ss-compat-on{color:var(--dsw-alias-label-primary)}
 .ss-idline{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .ss-idtext{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ss-copyid{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;font-family:inherit;transition:background .15s ease,color .15s ease}

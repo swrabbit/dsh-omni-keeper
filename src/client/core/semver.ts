@@ -78,63 +78,163 @@ export function compareSemverText(left: SemverText, right: SemverText): number {
   return 0;
 }
 
+/** 展开后的单个比较符。 */
+interface Comparator {
+  op: '>' | '>=' | '<' | '<=' | '=';
+  target: SemverText;
+}
+
+/** 比较符是否成立。 */
+function comparatorHolds(current: SemverText, comparator: Comparator): boolean {
+  const result = compareSemverText(current, comparator.target);
+  if (comparator.op === '>=') return result >= 0;
+  if (comparator.op === '>') return result > 0;
+  if (comparator.op === '<=') return result <= 0;
+  if (comparator.op === '<') return result < 0;
+  return result === 0;
+}
+
 /**
- * 判断版本是否落在范围内：支持 `||` 或组、空格分隔的与条件，以及 `>=`/`>`/`<=`/`<`/`=`/`^`/`~`。
+ * 把「下界 / 上界 + 段数」按操作符压成比较符。
+ * `^` / `~` 按 npm 语义从已给出的段推上界：`^0` → <1.0.0，`^0.2` → <0.3.0，
+ * `^0.0.3` → <0.0.4，`~1` → <2.0.0，`~1.2` → <1.3.0。
+ */
+function expandBounds(op: string, lower: SemverText, upper: SemverText, parts: number): Comparator[] {
+  if (op === '^') {
+    const ceiling =
+      lower.major > 0
+        ? { major: lower.major + 1, minor: 0, patch: 0, pre: [] }
+        : parts >= 2
+          ? { major: 0, minor: lower.minor + 1, patch: 0, pre: [] }
+          : { major: 1, minor: 0, patch: 0, pre: [] };
+    return [
+      { op: '>=', target: lower },
+      { op: '<', target: ceiling },
+    ];
+  }
+  if (op === '~') {
+    const ceiling =
+      parts >= 2
+        ? { major: lower.major, minor: lower.minor + 1, patch: 0, pre: [] }
+        : { major: lower.major + 1, minor: 0, patch: 0, pre: [] };
+    return [
+      { op: '>=', target: lower },
+      { op: '<', target: ceiling },
+    ];
+  }
+  if (op === '>=') return [{ op: '>=', target: lower }];
+  if (op === '>') return [{ op: '>=', target: upper }];
+  if (op === '<') return [{ op: '<', target: lower }];
+  if (op === '<=') return [{ op: '<', target: upper }];
+  return [
+    { op: '>=', target: lower },
+    { op: '<', target: upper },
+  ];
+}
+
+/**
+ * 把一个比较项展开成比较符；解析不了返回 null（表示「说不清」，不能当成不满足）。
+ * 支持 `*` / `x` 通配，也支持省略段：`1`、`1.2`、`1.2.x`、`~1.2`、`^1`、`>=1.2`。
+ */
+function expandComparator(part: string): Comparator[] | null {
+  const matched = part.match(/^(>=|<=|>|<|=|\^|~)?(.+)$/);
+  if (!matched) return null;
+  const op = matched[1] ?? '=';
+  const raw = String(matched[2] ?? '').trim();
+  if (!raw) return null;
+
+  // 通配符等价于不加约束，npm 里 `*` 就是「任意版本」。
+  if (/^[*xX]$/.test(raw) || /^(\*|[xX])\.(\*|[xX])(\.(\*|[xX]))?$/.test(raw)) return [];
+
+  const exact = parseSemverText(raw);
+  if (exact) {
+    if (op === '^' || op === '~') return expandBounds(op, exact, exact, 3);
+    return [{ op: op as Comparator['op'], target: exact }];
+  }
+
+  const loose = raw.match(/^(\d+)(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?$/);
+  if (!loose) return null;
+  const major = Number(loose[1]);
+  const minorRaw = loose[2];
+  const patchRaw = loose[3];
+  if (minorRaw === undefined || /^[xX*]$/.test(minorRaw)) {
+    return expandBounds(
+      op,
+      { major, minor: 0, patch: 0, pre: [] },
+      { major: major + 1, minor: 0, patch: 0, pre: [] },
+      1,
+    );
+  }
+  const minor = Number(minorRaw);
+  if (patchRaw === undefined || /^[xX*]$/.test(patchRaw)) {
+    return expandBounds(
+      op,
+      { major, minor, patch: 0, pre: [] },
+      { major, minor: minor + 1, patch: 0, pre: [] },
+      2,
+    );
+  }
+  return null;
+}
+
+/**
+ * 判断版本是否落在范围内：支持 `||` 或组、空格分隔的与条件，以及 `>=`/`>`/`<=`/`<`/`=`/`^`/`~`
+ * 和 `*`、省略段（`1.2`、`1.2.x`）。
  * 任一侧解析不了就返回 null，表示「说不清」而不是不满足。
  */
 export function semverSatisfiesText(version: unknown, range: unknown): boolean | null {
   const current = parseSemverText(version);
   if (!current || !range) return null;
+  let uncertain = false;
   for (const alternative of String(range).split('||')) {
     const parts = alternative.trim().split(/\s+/).filter(Boolean);
     if (parts.length === 0) continue;
     let matched = true;
+    let bad = false;
     for (const part of parts) {
-      const parsed = part.match(/^(>=|<=|>|<|=|\^|~)?(.+)$/);
-      if (!parsed) {
-        matched = false;
+      const comparators = expandComparator(part);
+      if (!comparators) {
+        bad = true;
         break;
       }
-      const operator = parsed[1] ?? '=';
-      const target = parseSemverText(parsed[2]);
-      if (!target) {
-        matched = false;
-        break;
-      }
-      if (operator === '^' || operator === '~') {
-        const upper =
-          operator === '^'
-            ? target.major > 0
-              ? { major: target.major + 1, minor: 0, patch: 0, pre: [] }
-              : target.minor > 0
-                ? { major: 0, minor: target.minor + 1, patch: 0, pre: [] }
-                : { major: 0, minor: 0, patch: target.patch + 1, pre: [] }
-            : { major: target.major, minor: target.minor + 1, patch: 0, pre: [] };
-        if (compareSemverText(current, target) < 0 || compareSemverText(current, upper) >= 0) {
-          matched = false;
-          break;
-        }
-        continue;
-      }
-      const comparison = compareSemverText(current, target);
-      const passed =
-        operator === '>='
-          ? comparison >= 0
-          : operator === '>'
-            ? comparison > 0
-            : operator === '<='
-              ? comparison <= 0
-              : operator === '<'
-                ? comparison < 0
-                : comparison === 0;
-      if (!passed) {
+      if (!comparators.every((comparator) => comparatorHolds(current, comparator))) {
         matched = false;
         break;
       }
     }
+    // 这一组里有说不清的写法：先记下来，别急着判成不满足。
+    if (bad) {
+      uncertain = true;
+      continue;
+    }
     if (matched) return true;
   }
-  return false;
+  return uncertain ? null : false;
+}
+
+/** 用给定版本与范围做一次兼容判定；`satisfied` 为 null 时靠 `reason` 区分原因。 */
+export function judgeCompatibility(version: unknown, range: unknown): CompatibilityState {
+  const text = typeof version === 'string' ? version.trim() : '';
+  const declared = typeof range === 'string' ? range.trim() : '';
+  let satisfied: boolean | null = null;
+  let reason: CompatibilityReason = 'unknown';
+  if (!text) {
+    reason = 'missing-version';
+  } else if (!declared) {
+    reason = 'missing-range';
+  } else {
+    const result = semverSatisfiesText(text, declared);
+    if (result === true) {
+      satisfied = true;
+      reason = 'ok';
+    } else if (result === false) {
+      satisfied = false;
+      reason = 'mismatch';
+    } else {
+      reason = 'unparsable';
+    }
+  }
+  return { version: text, range: declared, satisfied, reason };
 }
 
 /** 取客户端看到的宿主版本：优先 `__DSH_BOOT__.release.version`，其次 boot 载荷，都没有返回空串。 */
@@ -154,27 +254,7 @@ export function detectClientDshVersion(boot: unknown): string {
 /** 汇总一次兼容判定：`satisfied` 为 null 表示缺版本、缺范围或解析失败，靠 `reason` 区分。 */
 export function compatibilityState(boot: unknown): CompatibilityState {
   const payload = boot && typeof boot === 'object' ? (boot as BootLike) : null;
-  const version = detectClientDshVersion(boot);
-  const range = payload && typeof payload.engineRange === 'string' ? payload.engineRange : '';
-  let satisfied: boolean | null = null;
-  let reason: CompatibilityReason = 'unknown';
-  if (!version) {
-    reason = 'missing-version';
-  } else if (!range) {
-    reason = 'missing-range';
-  } else {
-    const result = semverSatisfiesText(version, range);
-    if (result === true) {
-      satisfied = true;
-      reason = 'ok';
-    } else if (result === false) {
-      satisfied = false;
-      reason = 'mismatch';
-    } else {
-      reason = 'unparsable';
-    }
-  }
-  return { version, range, satisfied, reason };
+  return judgeCompatibility(detectClientDshVersion(boot), payload ? payload.engineRange : '');
 }
 
 /** 兼容状态的一词标签：缺版本按「兼容」显示，其余说不清的情况统一显示未知。 */
