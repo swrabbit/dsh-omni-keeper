@@ -64,7 +64,9 @@ export function TrashTab(props: TrashTabDeps) {
             ),
           )
         : null,
-      React.createElement('div', { className: 'ss-hint', style: { marginBottom: 12 } }, t('trashHint')),
+      // 上外边距归零：空回收站时这句是页面第一个元素，.ss-hint 自带的 8px 会把整页往下顶；
+      // 有内容时它前面是 .ss-toolbar（已带 12px 下间距），两者折叠后间距不变。
+      React.createElement('div', { className: 'ss-hint', style: { marginTop: 0, marginBottom: 12 } }, t('trashHint')),
       trash.length === 0
         ? React.createElement(
             'div',

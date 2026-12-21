@@ -212,6 +212,18 @@ export function SessionsTab(props: SessionsTabDeps) {
     });
   };
 
+  /**
+   * 全局全选的作用范围：当前筛选（搜索词 + 全部/运行中/已归档/空会话）下可见的会话。
+   * 分组只是把可见集合重新组织，收起的分组同样算在内，和分组自己的「全选」口径一致。
+   */
+  const visibleIds: string[] = React.useMemo(
+    () => groups.reduce<string[]>((ids, group) => ids.concat(group.sessions.map((session) => session.id)), []),
+    [groups],
+  );
+  const visibleSelectedCount = visibleIds.reduce((count, id) => count + (selected.has(id) ? 1 : 0), 0);
+  const allVisibleSelected = visibleIds.length > 0 && visibleSelectedCount === visibleIds.length;
+  const someVisibleSelected = visibleSelectedCount > 0 && !allVisibleSelected;
+
   const renderSessionRow = (session: SessionListRow, groupTitle = '') => {
     const checked = selected.has(session.id);
     const isArchived = Boolean(session.archived);
@@ -339,7 +351,10 @@ export function SessionsTab(props: SessionsTabDeps) {
     null,
     React.createElement(
       'div',
-      { className: 'ss-toolbar ss-sessiontoolbar' },
+      { className: 'ss-sessionhead' },
+      React.createElement(
+        'div',
+        { className: 'ss-toolbar ss-sessiontoolbar' },
       React.createElement('input', {
         className: 'ss-input',
         type: 'search',
@@ -496,6 +511,32 @@ export function SessionsTab(props: SessionsTabDeps) {
       'div',
       { className: 'ss-sessionfilters' },
       React.createElement(
+        Tip,
+        {
+          text: t(allVisibleSelected ? 'clearVisibleHint' : 'selectVisibleHint'),
+        },
+        React.createElement(
+          'label',
+          { className: cx('ss-selall', allVisibleSelected && 'checked', visibleIds.length === 0 && 'disabled') },
+          React.createElement('input', {
+            type: 'checkbox',
+            className: 'ss-check',
+            checked: allVisibleSelected,
+            disabled: visibleIds.length === 0,
+            ref: (node: HTMLInputElement | null) => {
+              // 半选态只能走 DOM 属性，React 不支持直接声明 indeterminate。
+              if (node) node.indeterminate = someVisibleSelected;
+            },
+            onChange: () => {
+              if (allVisibleSelected) unselectMany(visibleIds);
+              else selectMany(visibleIds);
+            },
+            'aria-label': t(allVisibleSelected ? 'clearAll' : 'selectAll'),
+          }),
+          React.createElement('span', null, t(allVisibleSelected ? 'clearAll' : 'selectAll')),
+        ),
+      ),
+      React.createElement(
         'div',
         { className: 'ss-scopefilter', role: 'group', 'aria-label': t('sessionFilterLabel') },
         ([
@@ -525,18 +566,17 @@ export function SessionsTab(props: SessionsTabDeps) {
               React.Fragment,
               null,
               React.createElement('b', null, t('selectedN').replace('{n}', String(selected.size))),
+              // 体积与工作区数并到一段里用「·」连接：和未选中时的「共 N 个会话 · 体积」同一套节奏。
               React.createElement(
                 'span',
                 null,
+                ' · ',
                 fmtBytes(
                   sessions
                     .filter((session) => selected.has(session.id))
                     .reduce((sum, session) => sum + (Number(session.sizeBytes) || 0), 0),
                 ),
-              ),
-              React.createElement(
-                'span',
-                null,
+                ' · ',
                 t('workspacesN').replace(
                   '{n}',
                   String(
@@ -586,6 +626,7 @@ export function SessionsTab(props: SessionsTabDeps) {
               : '')),
       ),
     ),
+  ),
     React.createElement(
       'div',
       { className: 'ss-card ss-sessioncard' },

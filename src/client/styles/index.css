@@ -124,6 +124,8 @@ body[data-ds-dark-theme]{--ss-line:var(--dsw-alias-border-l1);--ss-line-w:1px;--
 .ss-panelswrap{box-sizing:border-box;width:100%;flex:1;min-height:0;display:flex;flex-direction:column}
 .ss-panels{display:flex;flex-direction:column;flex:1;min-height:0}
 .ss-panelshead{flex:none;box-sizing:border-box;width:100%;max-width:1040px;margin:0 auto;padding:0 32px}
+/* 顶部说明用和通知管理页一致的起始高度：.ss-hint 自带 8px 上外边距，会把整块头部往下顶 */
+.ss-panelshead>.ss-hint:first-child{margin-top:0}
 .ss-panelslist{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overflow-anchor:none;scrollbar-gutter:stable;margin:0;padding:0 35px 32px 32px}
 .ss-panelslist>.ss-plugincard{box-sizing:border-box;width:100%;max-width:968px;margin-left:auto;margin-right:auto}
 .ss-panelslist::-webkit-scrollbar{width:5px}
@@ -150,6 +152,10 @@ body[data-ds-dark-theme]{--ss-line:var(--dsw-alias-border-l1);--ss-line-w:1px;--
 .ss-tab:hover{color:var(--dsw-alias-label-primary)}
 .ss-tab.active{color:var(--dsw-alias-label-primary);border-bottom-color:var(--dsw-alias-brand-primary)}
 .ss-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+/* 会话管理页：搜索行与筛选行整块吸附在滚动区顶部，滚动时保持可见 */
+.ss-sessionhead{position:sticky;top:0;z-index:4;background:var(--dsw-alias-bg-base);padding-bottom:12px}
+/* 底部间距改由吸附块承担：筛选行的 margin 会在无 padding 的父块上塌陷，导致吸附时卡片从缝隙里钻出来 */
+.ss-sessionhead .ss-sessionfilters{margin-bottom:0}
 .ss-sessiontoolbar .ss-input{flex:1 1 260px;min-width:180px;width:auto;background:color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-base))}
 .ss-sessiontoolbar .ss-menuwrap{flex:none}
 .ss-sessionactions{display:flex;align-items:center;gap:8px;margin-left:auto;flex:none}
@@ -160,7 +166,16 @@ body[data-ds-dark-theme]{--ss-line:var(--dsw-alias-border-l1);--ss-line-w:1px;--
 .ss-btn.ss-icontextbtn svg{flex:none;margin-left:-2px}
 .ss-sessionfilters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .ss-sessionfilters .ss-scopefilter{margin:0;flex:0 1 auto}
+/* 筛选行左侧的全局全选：作用于当前筛选下可见的会话，右侧一条竖线把它和筛选 chip 分开 */
+.ss-selall{display:inline-flex;align-items:center;gap:6px;flex:none;height:26px;margin-right:2px;padding-right:10px;border-right:1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);color:var(--dsw-alias-label-secondary);font-size:12px;white-space:nowrap;cursor:pointer;user-select:none;transition:color .15s ease}
+.ss-selall:hover:not(.disabled),.ss-selall.checked{color:var(--dsw-alias-label-primary)}
+.ss-selall.disabled{opacity:.5;cursor:not-allowed}
 .ss-sessionfilters .ss-sessionssummary{margin:0 0 0 auto;min-height:0}
+/* 选中态摘要：「已选 N 项 · 体积 · N 个工作区」用文本里的点连起来，间距收回按钮自己身上 */
+.ss-sessionfilters .ss-sessionssummary.ss-kpis{gap:0}
+/* 点两侧的空格按原样保留：默认折叠会把行首那个空格吃掉，「项」和「·」就贴在一起了 */
+.ss-sessionfilters .ss-sessionssummary.ss-kpis span{white-space:pre}
+.ss-sessionfilters .ss-sessionssummary.ss-kpis .ss-btn{margin-left:12px}
 .ss-stats-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
 .ss-stats-title{margin:0;font-size:14px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .ss-stats-sub{margin-top:4px;font-size:12px;line-height:1.5;color:var(--dsw-alias-label-secondary)}
