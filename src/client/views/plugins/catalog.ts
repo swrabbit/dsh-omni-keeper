@@ -320,14 +320,20 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
     );
   };
 
+  // 更新阶段 → 界面文案。宿主现在会依次报 checking / installing / done，
+  // 三段对应「检查版本 → 正在更新 → 更新完成」；removing / restoring 只留给老进度。
   const updatePhaseLabelKey = (step: unknown): string =>
-    step === 'removing'
-      ? 'panelUpdatePhaseRemoving'
-      : step === 'installing'
-        ? 'panelUpdatePhaseInstalling'
-        : step === 'restoring'
-          ? 'panelUpdatePhaseRestoring'
-          : 'panelUpdatePhaseChecking';
+    step === 'installing'
+      ? 'panelUpdateRunningTitle'
+      : step === 'done'
+        ? 'panelUpdateDoneTitle'
+        : step === 'failed'
+          ? 'panelUpdateFailed'
+          : step === 'removing'
+            ? 'panelUpdatePhaseRemoving'
+            : step === 'restoring'
+              ? 'panelUpdatePhaseRestoring'
+              : 'panelUpdatePhaseChecking';
 
   const updateTagKeyOf = (
     panelId: string | null | undefined,

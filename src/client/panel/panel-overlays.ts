@@ -133,31 +133,28 @@ export function PanelDialogs(props: PanelDialogsProps) {
     askCleanBlank,
   } = props;
 
-  // 宿主只在步骤真的变化时才上报；长时间不变的标签会被读成「还在检查」，
-  // 因此超过 8 秒就停在通用措辞上，不显示已经过时的步骤名。
+  // 宿主现在按真实阶段上报（检查版本 / 正在更新 / 更新完成），界面照它显示即可，
+  // 不再靠「满 8 秒换成通用措辞」遮盖停滞的步骤名。
   // 等久了且确实在走 npm 官方源时，顺带把「换成镜像会快些」讲出来：官方源在国内
   // 更新一个包常要一两分钟，光说「请再稍等」帮不上忙。
   const slowOnOfficialRegistry = updateElapsed >= 60 && /(^|\/\/)registry\.npmjs\.(org|com)/i.test(updateRegistry);
   const outcomeStatus =
     outcome && outcome.live === true && updatePhase
-      ? (() => {
-          const stepAge = Date.now() - (updatePhase.updatedAt || updatePhase.startedAt || 0);
-          return {
-            label: stepAge < 8000 ? t(updatePhaseLabelKey(updatePhase.step)) : t('panelUpdateRunningTitle'),
-            elapsed: t('panelUpdatePhaseElapsed').replace('{sec}', String(Math.max(1, updateElapsed))),
-            hint:
-              updateElapsed >= 180
+      ? {
+          label: t(updatePhaseLabelKey(updatePhase.step)),
+          elapsed: t('panelUpdatePhaseElapsed').replace('{sec}', String(Math.max(1, updateElapsed))),
+          hint:
+            updateElapsed >= 180
+              ? slowOnOfficialRegistry
+                ? t('panelUpdateRunningStuckRegistry')
+                : t('panelUpdateRunningStuck')
+              : updateElapsed >= 60
                 ? slowOnOfficialRegistry
-                  ? t('panelUpdateRunningStuckRegistry')
-                  : t('panelUpdateRunningStuck')
-                : updateElapsed >= 60
-                  ? slowOnOfficialRegistry
-                    ? t('panelUpdateSlowRegistry')
-                    : t('panelUpdateRunningLong')
-                  : null,
-            warn: updateElapsed >= 180,
-          };
-        })()
+                  ? t('panelUpdateSlowRegistry')
+                  : t('panelUpdateRunningLong')
+                : null,
+          warn: updateElapsed >= 180,
+        }
       : null;
 
   return React.createElement(

@@ -212,6 +212,21 @@ export function registryPackageName(moduleName: string): string {
   return parts[0] ?? moduleName;
 }
 
+/**
+ * 在宿主的 bundle 列表里找插件。大多数插件行写的就是包名，精确命中即可；
+ * 一个包挂多个入口时插件行是「包名/入口」（如 `@scope/pkg/dsh`），而 bundle 名只到包名，
+ * 精确匹配会落空，所以再按去掉入口的包名找一次。
+ */
+function findBundle(bundles: unknown, name: string): Record<string, unknown> | null {
+  const list = Array.isArray(bundles) ? (bundles as unknown[]) : [];
+  const exact = list.find((bundle) => asRecord(bundle).name === name);
+  if (exact) return asRecord(exact);
+  const pkg = registryPackageName(name);
+  if (!pkg || pkg === name) return null;
+  const matched = list.find((bundle) => asRecord(bundle).name === pkg);
+  return matched ? asRecord(matched) : null;
+}
+
 /** 按包名聚合候选：同一个包暴露多个入口时只查一次。 */
 function collectCandidates(inventory: PluginInventory, only: string[]): Map<string, string> {
   const wanted = only.length > 0 ? new Set(only) : null;
@@ -434,21 +449,18 @@ export async function planPluginUpdate(ctx: DshHostCtx, payload: unknown): Promi
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   if (!name) throw new Error('缺少插件包名');
   const pm = pluginManagerService(ctx);
-  // 列包（本地扫描）与列版本（要打 registry）互不依赖，并行走；版本请求的错误先兜住，
-  // 让「未找到该插件」这类本地判断依旧优先报出来。
-  const versionsTask = pm.listVersions(name).then(
+  // 先列包：客户端传的是插件行的模块名，一个包挂多个入口时会带 `/dsh` 这类后缀，
+  // 而列版本和更新都得用宿主认的包名，所以这一步不能再和 listVersions 并行。
+  const bundles = await pm.listBundles();
+  const target = findBundle(bundles, name);
+  if (!target) throw new Error('未找到该插件');
+  if (target.official === true) throw new Error('官方插件不能在这里更新');
+  if (target.update !== 'registry') throw new Error('该插件不是从 npm 安装，无法在这里更新');
+  const bundleName = typeof target.name === 'string' && target.name ? target.name : name;
+  const versionsResult = await pm.listVersions(bundleName).then(
     (value) => ({ ok: true as const, value }),
     (error: unknown) => ({ ok: false as const, error }),
   );
-  const bundles = await pm.listBundles();
-  const found = (Array.isArray(bundles) ? (bundles as unknown[]) : []).find(
-    (bundle) => asRecord(bundle).name === name,
-  );
-  if (!found) throw new Error('未找到该插件');
-  const target = asRecord(found);
-  if (target.official === true) throw new Error('官方插件不能在这里更新');
-  if (target.update !== 'registry') throw new Error('该插件不是从 npm 安装，无法在这里更新');
-  const versionsResult = await versionsTask;
   if (!versionsResult.ok) throw versionsResult.error;
   const list = versionsResult.value;
   if (!list || list.status !== 'listed') {
@@ -474,7 +486,8 @@ export async function planPluginUpdate(ctx: DshHostCtx, payload: unknown): Promi
     throw new Error(`当前已是最新的兼容版本 v${currentVersion}`);
   }
   return {
-    name,
+    // 用宿主认的包名，后续 updateBundle 与回读校验都按这个名字走。
+    name: bundleName,
     from: currentVersion,
     to,
     hmr: typeof ctx.get === 'function' && Boolean(ctx.get('hmr')),
@@ -501,17 +514,15 @@ async function planWithKnownTarget(
   if (!name || !/^\d+(\.\d+)*([-+].*)?$/.test(to)) return null;
   const pm = pluginManagerService(ctx);
   const bundles = await pm.listBundles();
-  const found = (Array.isArray(bundles) ? (bundles as unknown[]) : []).find(
-    (bundle) => asRecord(bundle).name === name,
-  );
-  if (!found) return null;
-  const target = asRecord(found);
+  const target = findBundle(bundles, name);
+  if (!target) return null;
   if (target.official === true) throw new Error('官方插件不能在这里更新');
   if (target.update !== 'registry') throw new Error('该插件不是从 npm 安装，无法在这里更新');
+  const bundleName = typeof target.name === 'string' && target.name ? target.name : name;
   const currentVersion = typeof target.version === 'string' ? target.version : '';
   if (compareVersionStrings(to, currentVersion) <= 0) return null;
   return {
-    name,
+    name: bundleName,
     from: currentVersion,
     to,
     hmr: typeof ctx.get === 'function' && Boolean(ctx.get('hmr')),
@@ -549,14 +560,26 @@ export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<U
     typeof body.requestId === 'string' && body.requestId.length > 0 && body.requestId.length <= 80
       ? body.requestId
       : '';
-  if (requestId) {
-    pendingUpdateProgress.set(requestId, { step: 'checking', startedAt: Date.now(), updatedAt: Date.now() });
-  }
+  // 进度只写内存表，客户端每 500ms 轮一次。三个阶段对应界面上的
+  // 「检查版本 → 正在更新 → 更新完成」，开始时间沿用第一次写入的值，秒数不会归零。
+  const markProgress = (step: string): void => {
+    if (!requestId) return;
+    const previous = pendingUpdateProgress.get(requestId);
+    pendingUpdateProgress.set(requestId, {
+      step,
+      startedAt: previous ? previous.startedAt : Date.now(),
+      updatedAt: Date.now(),
+    });
+  };
+  markProgress('checking');
   let result: unknown = null;
   const installStartedAt = Date.now();
+  // 计划算完即进入安装阶段；宿主没有更细的安装回调，这一步一直持续到 updateBundle 返回。
+  markProgress('installing');
   try {
     result = await pm.updateBundle(plan.name, plan.to, requestId ? { requestId } : undefined);
   } catch (error) {
+    markProgress('failed');
     debugLine(ctx, 'plugin-update-failed', {
       name: plan.name,
       from: plan.from,
@@ -586,10 +609,8 @@ export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<U
   const verifyStartedAt = Date.now();
   try {
     const bundles = await pm.listBundles();
-    const found = (Array.isArray(bundles) ? (bundles as unknown[]) : []).find(
-      (bundle) => asRecord(bundle).name === plan.name,
-    );
-    const version = asRecord(found).version;
+    const found = findBundle(bundles, plan.name);
+    const version = found ? found.version : undefined;
     installed = typeof version === 'string' ? version : '';
   } catch {
     /* 尽力而为 */
@@ -611,6 +632,7 @@ export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<U
       totalMs: Date.now() - startedAt,
       result,
     });
+    markProgress('failed');
     return {
       ok: false,
       ...plan,
@@ -632,6 +654,7 @@ export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<U
     verifyMs,
     totalMs: Date.now() - startedAt,
   });
+  markProgress('done');
   return {
     ok: true,
     ...plan,

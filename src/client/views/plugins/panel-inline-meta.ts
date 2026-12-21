@@ -51,22 +51,30 @@ export function createPanelInlineMeta(deps: PanelInlineMetaDeps) {
     const rowView = itemKey ? getRowView() : null;
     const update = rowView ? rowView.updateRowOf(item) : null;
     const tagKey = updateTagKeyOf(panelId, item);
-    const busy = Boolean(updatePhase) && itemKey !== '' && updatingKey === itemKey;
+    // 进度里带了行 key 就按 key 认领：更新完成后 updatingKey 已清，
+    // 「更新完成」还要短暂留在原来那一行。老进度没有 key 时退回按 updatingKey 判断。
+    const phaseOfRow =
+      Boolean(updatePhase) &&
+      itemKey !== '' &&
+      (updatePhase && updatePhase.key ? updatePhase.key === itemKey : updatingKey === itemKey);
+    const done = phaseOfRow && updatePhase ? updatePhase.step === 'done' : false;
     const phaseKey = updatePhaseLabelKey(updatePhase && updatePhase.step);
-    const elapsed = busy ? Math.max(1, Math.round((Date.now() - ((updatePhase && updatePhase.startedAt) || Date.now())) / 1000)) : 0;
+    const elapsed = phaseOfRow && !done
+      ? Math.max(1, Math.round((Date.now() - ((updatePhase && updatePhase.startedAt) || Date.now())) / 1000))
+      : 0;
     return React.createElement(
       'span',
       { className: 'ss-meta ss-panelinline' },
       version ? version + ' · ' + origin : origin,
-      update && update.updateAvailable
-        ? busy
+      phaseOfRow
+        ? React.createElement(
+            'span',
+            { className: 'ss-updatetag ss-updatetagbusy', role: 'status', 'aria-live': 'polite' },
+            done ? null : React.createElement('span', { className: 'ss-minispin', 'aria-hidden': 'true' }),
+            t(phaseKey) + (done ? '' : ' ' + elapsed + 's'),
+          )
+        : update && update.updateAvailable
           ? React.createElement(
-              'span',
-              { className: 'ss-updatetag ss-updatetagbusy', role: 'status', 'aria-live': 'polite' },
-              React.createElement('span', { className: 'ss-minispin', 'aria-hidden': 'true' }),
-              t(phaseKey) + ' ' + elapsed + 's',
-            )
-          : React.createElement(
               'span',
               {
                 className: 'ss-updatetagwrap',
@@ -94,7 +102,7 @@ export function createPanelInlineMeta(deps: PanelInlineMetaDeps) {
                 ),
               ),
             )
-        : update && update.state === 'unavailable' && !busy
+        : update && update.state === 'unavailable' && !phaseOfRow
           ? React.createElement(
               Tip,
               { text: t('panelUpdateUnavailableHint') },

@@ -37,6 +37,9 @@ export interface PluginUpdatePhase {
   step: string;
   startedAt: number;
   updatedAt?: number;
+  /** 这次更新对应的行 key（entryId 或模块名）：更新完成后 updatingKey 已清，
+   *  靠它把「更新完成」留在原来那一行，而不是让标签立刻消失。 */
+  key?: string;
 }
 
 /** 进入「只看可更新」之前的筛选现场，退出时原样恢复。 */
@@ -576,10 +579,20 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
     if (!item || !item.moduleName || updatingKey) return;
     const key = item.entryId || item.moduleName;
     setUpdatingKey(key);
+    // 查版本要打一趟 registry，官方源常要十几秒。先让行内标签明确显示「检查版本」，
+    // 比含糊的「更新中…」更能说明正在干什么；确认框弹出时撤掉，换成正式更新进度。
+    setUpdatePhase({
+      requestId: 'plan-' + Date.now().toString(36),
+      key,
+      step: 'checking',
+      startedAt: Date.now(),
+      updatedAt: Date.now(),
+    });
     void bridge
       .api('planPluginUpdate', { name: item.moduleName })
       .then((plan) => {
         setUpdatingKey('');
+        setUpdatePhase(null);
         const zhName =
           localizeText(item.titleZh) ||
           (item.title && typeof item.title === 'object' && typeof item.title.zh === 'string' ? item.title.zh : '');
@@ -605,6 +618,7 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
       })
       .catch((error) => {
         setUpdatingKey('');
+        setUpdatePhase(null);
         notifyNote((event && event.currentTarget) || null, (error && error.message) || t('panelUpdateFailed'), 'error');
       });
   };
@@ -613,9 +627,11 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
     const key = item.entryId || item.moduleName || '';
     const requestId = 'u-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     const startedAt = Date.now();
+    // 「更新完成」要留在行内，靠它判断收尾时能不能立刻清掉进度。
+    let doneTimer: ReturnType<typeof setTimeout> | null = null;
     setUpdatingKey(key);
     setUpdateElapsed(0);
-    setUpdatePhase({ requestId, step: 'checking', startedAt, updatedAt: startedAt });
+    setUpdatePhase({ requestId, key, step: 'checking', startedAt, updatedAt: startedAt });
     // 只在等久了才提示「当前走哪个源、换成镜像会快些」，所以先问宿主一次实际使用的源。
     setUpdateRegistry('');
     void bridge
@@ -649,7 +665,7 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
       void bridge
         .api('updateProgress', { requestId })
         .then((progress) => {
-          if (progress && typeof progress.step === 'string') setUpdatePhase(progress);
+          if (progress && typeof progress.step === 'string') setUpdatePhase({ ...progress, key });
         })
         .catch(() => {});
     }, 500);
@@ -704,6 +720,12 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
           setPendingEffect(null);
           pendingEffectTimerRef.current = null;
         }, 8000);
+        // 行内标签先停在「更新完成」上，1.8 秒后再撤，跟弹窗里的完成提示对上。
+        setUpdatePhase({ requestId, key, step: 'done', startedAt, updatedAt: Date.now() });
+        doneTimer = setTimeout(() => {
+          setUpdatePhase(null);
+          doneTimer = null;
+        }, 1800);
         return undefined;
       })
       .catch((error) => {
@@ -724,7 +746,8 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
       })
       .finally(() => {
         clearInterval(timer);
-        setUpdatePhase(null);
+        // 成功时进度交给「更新完成」的定时器收尾，这里不要提前抹掉。
+        if (doneTimer === null) setUpdatePhase(null);
         setUpdateElapsed(0);
         setUpdateRegistry('');
         setUpdatingKey('');
