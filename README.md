@@ -26,22 +26,22 @@ DSH 管家是一个带左侧栏入口的 DSH 插件。它把散落在 DSH 各处
 
 | 会话管理 | 通知中心 |
 | --- | --- |
-| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/01-sessions.png?v=0.6.5) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/02-notifications.png?v=0.6.5) |
+| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/01-sessions.png?v=0.6.6) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/02-notifications.png?v=0.6.6) |
 
 | 插件管理 | 回收站 |
 | --- | --- |
-| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/03-plugins.png?v=0.6.5) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/04-trash.png?v=0.6.5) |
+| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/03-plugins.png?v=0.6.6) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/04-trash.png?v=0.6.6) |
 
 <details>
 <summary>更多界面截图</summary>
 
 | 任务状态通知 | 静音规则 |
 | --- | --- |
-| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.6.5) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.6.5) |
+| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.6.6) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.6.6) |
 
 | 其他已加载插件 | 插件详情 |
 | --- | --- |
-| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/07-plugins-other.png?v=0.6.5) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.6.5) |
+| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/07-plugins-other.png?v=0.6.6) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.6.6) |
 
 </details>
 
@@ -251,8 +251,7 @@ dsh plugin --profile desktop update dsh-omni-keeper@latest
 
 ## 更新日志
 
-### 未发布
-
+### 0.6.6 - 2026-12-22
 **优化**
 
 - 优化弹窗遮罩，只盖内容区，不再把窗口标题栏一起压暗。
@@ -275,27 +274,6 @@ dsh plugin --profile desktop update dsh-omni-keeper@latest
 
 - 修复备份列表里的删除按钮会弹出「删除」提示气泡的问题。
 - 修复已保存的自动整理阈值会被默认值改写的问题，本机保存过的设置一律以保存值为准。
-
-### 0.6.5 - 2026-12-21
-**新增**
-
-- 会话管理页新增全局全选，可一次选中当前筛选下的全部会话。
-
-**优化**
-
-- 会话管理页的搜索行和筛选行改为滚动时吸附在顶部，提升用户体验。
-- 优化会话管理页选中后摘要的排版，几段信息并成一行。
-- 插件更新时的行内标签与弹窗文案改为按真实阶段同步显示。
-- 优化插件详情的兼容性显示，读取宿主要求期间先显示读取状态，读到结果后再给判定。
-- 优化插件详情里兼容范围的显示格式，统一为带 `DSH` 前缀、比较符后留空格的写法。
-- 优化插件详情里兼容性的文案，兼容时只说已声明兼容范围，不再重复范围值。
-- 优化插件管理页插件数量很多时的列表渲染，展开详情和滚动更顺畅。
-
-**修复**
-
-- 修复插件管理页与回收站页顶部比通知管理页低一截的问题。
-- 修复单包多入口的第三方插件点更新提示「未找到该插件」的问题。
-- 修复插件管理页已声明引擎范围的第三方插件被显示成「未声明」的问题。
 
 更早版本见 [CHANGELOG.md](https://github.com/swrabbit/dsh-omni-keeper/blob/main/CHANGELOG.md) 与 [GitHub Releases](https://github.com/swrabbit/dsh-omni-keeper/releases)。
 
