@@ -106,9 +106,48 @@ export function backupFileNameNow(): string {
   return `dsh-omni-keeper-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.tar.gz`;
 }
 
+/**
+ * 弹窗定位补偿：量出管家页面区域，把 overlay 钉到同一块地方。
+ *
+ * 备份卡片在管家面板里被塞进 `.ss-bkwin`（480px 的定位容器），从它里面再打开的
+ * 恢复/导出弹窗若按父窗绝对定位，就会被这 480px 框窄（实际只剩 433px 左右）。
+ * 这里在打开时用页面区域的矩形改成视口定位，弹窗就能在管家页面内居中、宽度也能撑开。
+ * 设置页打开的同一个弹窗不在 `.ss-root.ss-main` 里，量不到页面区域就保持整窗居中。
+ */
+function usePanelOverlayStyle() {
+  const ref = React.useRef(null);
+  const [style, setStyle] = React.useState(null as Record<string, string> | null);
+  React.useLayoutEffect(() => {
+    const element = ref.current;
+    const page = element ? element.closest('.ss-root.ss-main') : null;
+    if (!page) return undefined;
+    const sync = () => {
+      const rect = page.getBoundingClientRect();
+      setStyle({
+        position: 'fixed',
+        boxSizing: 'border-box',
+        left: `${rect.left}px`,
+        top: `${rect.top}px`,
+        width: `${rect.width}px`,
+        height: `${rect.height}px`,
+      });
+    };
+    sync();
+    window.addEventListener('resize', sync);
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
+    if (observer) observer.observe(page);
+    return () => {
+      window.removeEventListener('resize', sync);
+      if (observer) observer.disconnect();
+    };
+  }, []);
+  return [ref, style] as const;
+}
+
 /** 备份与恢复对话框：列表与导出两个面板，可选择包含内容、按冲突策略分段恢复，也能删除和补装插件。 */
 export function BackupDialog(props: BackupDialogProps) {
   const { t, bridge, pickDirectory, mode, preview, fallbackDir, onClose, onChanged } = props;
+  const [overlayRef, overlayStyle] = usePanelOverlayStyle();
   const [panel, setPanel] = React.useState(mode === 'export' ? 'export' : 'list');
   const [list, setList] = React.useState([] as BackupFileRow[]);
   const [selected, setSelected] = React.useState('');
@@ -628,5 +667,5 @@ export function BackupDialog(props: BackupDialogProps) {
   const modalClass = panel === 'export' || panel === 'list' ? 'ss-bkmodal ss-bkmodal-fit' : 'ss-bkmodal ss-bkmodal-scroll';
   // 这个对话框永远开在已有遮罩的宿主之上（管家面板弹窗自己的遮罩，或官方设置窗口的遮罩），
   // 所以只画自己的面板，不再叠一层遮罩把背景压黑。
-  return h('div', { className: 'ss-overlay ss-overlay-flat', onMouseDown: (event: { target: unknown; currentTarget: unknown }) => { if (event.target === event.currentTarget && !busy) onClose(); } }, h('div', { className: modalClass }, body, deleteBubble));
+  return h('div', { ref: overlayRef, className: 'ss-overlay ss-overlay-flat', style: overlayStyle ?? undefined, onMouseDown: (event: { target: unknown; currentTarget: unknown }) => { if (event.target === event.currentTarget && !busy) onClose(); } }, h('div', { className: modalClass }, body, deleteBubble));
 }

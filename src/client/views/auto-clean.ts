@@ -702,7 +702,7 @@ export function AutoCleanDialog(props: AutoCleanDialogProps) {
   return React.createElement(
     'div',
     {
-      className: 'ss-overlay ss-overlay-inpanel',
+      className: 'ss-overlay',
       role: 'presentation',
       onMouseDown: (event: { target: unknown; currentTarget: unknown }) => {
         if (event.target === event.currentTarget && !busy) onClose();
