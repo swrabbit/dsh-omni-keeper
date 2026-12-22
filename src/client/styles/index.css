@@ -167,6 +167,8 @@ body{--ss-chrome-top:var(--dsh-frame-chrome-top, var(--dsh-windows-titlebar-heig
 .ss-btn.ss-icontextbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 /* 图标 svg 框内左右各有约 2px 空气，直接居中会让图标看起来偏右，往左吃 2px 做光学对齐。 */
 .ss-btn.ss-icontextbtn svg{flex:none;margin-left:-2px}
+/* 带数字角标的按钮：右侧本来留 12px，圆角标比文字窄，收一点右侧内边距更齐 */
+.ss-btn.ss-icontextbtn:has(.ss-btnbadge){padding-right:9px}
 .ss-sessionfilters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .ss-sessionfilters .ss-scopefilter{margin:0;flex:0 1 auto}
 /* 筛选行左侧的全局全选：作用于当前筛选下可见的会话，右侧一条竖线把它和筛选 chip 分开 */
@@ -465,11 +467,13 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-filenameval{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--dsw-alias-label-primary)}
 .ss-modalfoot .ss-modalfootstart{margin-right:auto}
 .ss-autocleanmodal{box-sizing:border-box;width:min(780px,calc(100vw - 48px));max-width:none;max-height:100%;display:flex;flex-direction:column;overflow:hidden;--ss-ac-gutter:18px;--ss-surface:color-mix(in srgb,var(--dsw-alias-label-primary) 10%,var(--dsw-alias-bg-layer-2));--ss-surface-hover:color-mix(in srgb,var(--dsw-alias-label-primary) 16%,var(--dsw-alias-bg-layer-2))}
-/* 滚动容器给滚动条预留的槽宽会让卡片整体左缩，底部按钮补同样的右侧内边距才能和卡片右边缘齐平 */
-.ss-autocleanmodal .ss-modalfoot{padding-right:var(--ss-ac-gutter)}
+/* 右侧要给滚动条留出比左侧略宽的余量：卡片右缘比内边距再退 4px，底部按钮跟卡片右缘对齐 */
+.ss-autocleanmodal .ss-modalfoot{padding-right:4px}
 .ss-autocleanmodal .ss-btn:not(.primary):not(.danger){background:var(--ss-surface);border-color:var(--ss-line)}
 .ss-autocleanmodal .ss-btn:not(.primary):not(.danger):hover:not(:disabled){background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l2)}
-.ss-autocleanbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;margin:2px 0 16px}
+/* 滚动条槽宽不再挤占内容：把它挪进弹窗右侧内边距里，并额外多留 4px 给滚动条，
+   这样卡片左留白 20px、右留白 24px，滚动条仍落在右侧留白区。 */
+.ss-autocleanbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;margin:2px calc(4px - var(--ss-ac-gutter)) 16px 0}
 /* 滚动条收窄并留出与卡片的间距：滑块视觉宽 4px，左右对称各留 7px。
    不对称的边框会让圆角按整条轨道算、再被 content-box 裁成平角，看起来像被切掉一块。 */
 .ss-autocleanbody::-webkit-scrollbar{width:var(--ss-ac-gutter)}
@@ -537,7 +541,7 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-ac-excluded{margin-top:6px;font-size:11px;line-height:1.6;color:var(--dsw-alias-label-tertiary);word-break:break-word}
 .ss-ac-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
 /* 数字小圆点用淡橙底 + 橙字（与列表里的原因 pill 同一套色），实心橙底压深色字在小尺寸下会发糊 */
-.ss-btnbadge{margin-left:6px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;min-width:16px;height:15px;padding:0 5px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 12%,transparent);color:var(--dsw-alias-state-warn-primary);font-size:11px;font-weight:600;line-height:1}
+.ss-btnbadge{margin-left:0;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;box-sizing:border-box;width:18px;height:18px;padding:0;border-radius:50%;corner-shape:round;background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 12%,transparent);color:var(--dsw-alias-state-warn-primary);font-size:11px;font-weight:600;line-height:1;overflow:hidden}
 .ss-acrow{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:12px 0;border-top:var(--ss-line-w) solid var(--ss-line)}
 .ss-ac-group + .ss-acrow{border-top:none;padding-top:6px}
 .ss-acrowcolumn{flex-direction:column;align-items:stretch}
@@ -876,6 +880,12 @@ body:not([data-ds-dark-theme]) .ss-detail{--ss-detail-bg:color-mix(in srgb,var(-
 .ss-overlay{--ss-surface:color-mix(in srgb, var(--dsw-alias-label-primary) 6%, var(--dsw-alias-bg-base));--ss-surface-hover:color-mix(in srgb, var(--dsw-alias-label-primary) 11%, var(--dsw-alias-bg-base))}
 .ss-overlay .ss-btn{height:auto;padding:6px 12px;font-size:12px;border-radius:8px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--ss-line);color:var(--dsw-alias-label-primary)}
 .ss-overlay .ss-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,var(--ss-surface-hover));border-color:var(--dsw-alias-border-l2)}
+/* 上面两条重置把主按钮和危险按钮也抹平了，弹窗里的确认键就跟取消键长得一样。
+   这里把两者按基线样式补回来：主按钮浅底实心配深色文字，危险按钮保持红字红框。 */
+.ss-overlay .ss-btn.primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary-foreground,var(--dsw-alias-bg-base))}
+.ss-overlay .ss-btn.primary:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-brand-primary) 88%,var(--dsw-alias-bg-base));border-color:var(--dsw-alias-brand-primary)}
+.ss-overlay .ss-btn.danger{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 9%,var(--dsw-alias-bg-layer-1));border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}
+.ss-overlay .ss-btn.danger:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 16%,var(--dsw-alias-bg-layer-1));border-color:var(--dsw-alias-state-error-primary)}
 /* 设置页里没有外层弹窗托底，备份弹窗用 bg-layer-1 会直接压在更浅的设置页表面上，看着发黑。
    这里只把「设置页里打开的备份弹窗」底色对齐设置页那一档表面，内部列表行跟着提一档，
    行与弹窗之间的层次仍然保留；面板里的同名弹窗不受影响。 */
