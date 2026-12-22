@@ -194,8 +194,10 @@ export function AutoCleanDialog(props: AutoCleanDialogProps) {
   };
   const reasonNode = (reason: AutoCleanReason) => {
     let text = t('autoCleanReasonBlank');
-    if (reason.kind === 'idle') text = t('autoCleanReasonIdle').replace('{n}', String(reason.days));
-    if (reason.kind === 'size') text = t('autoCleanReasonSize').replace('{size}', fmtBytes(reason.sizeBytes));
+    // 两条原因都标「超过的阈值」而不是会话自身的实际值：实际体积/天数在左侧 meta 行已经显示，
+    // 这里再写一遍既重复又容易读成「比其他大 29.4 MB」。
+    if (reason.kind === 'idle') text = t('autoCleanReasonIdle').replace('{n}', String(draft.idleDays));
+    if (reason.kind === 'size') text = t('autoCleanReasonSize').replace('{size}', `${draft.sizeMb} ${t('autoCleanSizeUnit')}`);
     return React.createElement('span', { className: 'ss-acreason', key: reason.kind }, text);
   };
   const actionRadio = (id: AutoCleanAction, label: unknown) =>
@@ -700,7 +702,7 @@ export function AutoCleanDialog(props: AutoCleanDialogProps) {
   return React.createElement(
     'div',
     {
-      className: 'ss-overlay',
+      className: 'ss-overlay ss-overlay-inpanel',
       role: 'presentation',
       onMouseDown: (event: { target: unknown; currentTarget: unknown }) => {
         if (event.target === event.currentTarget && !busy) onClose();

@@ -62,7 +62,7 @@ export function normalizeAutoCleanSettings(value: unknown): AutoCleanSettings {
   return {
     enabled: raw.enabled === true,
     idleDays: clampInt(raw.idleDays, 0, 3650, 30),
-    sizeMb: clampInt(raw.sizeMb, 0, 102400, 10),
+    sizeMb: clampInt(raw.sizeMb, 0, 102400, 50),
     includeBlank: raw.includeBlank === true,
     // 只有 'trash' 会切到直接删，其它任何值（含历史脏值）都按归档处理。
     action: raw.action === 'trash' ? 'trash' : 'archive',

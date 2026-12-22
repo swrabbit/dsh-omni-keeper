@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { KeeperState } from '../types/state.js';
 import { stateFile, workspaceFile } from './paths.js';
-import { normalizeAutoCleanSettings, normalizeExportFormat, normalizeKeepAwake, normalizeNotificationSettings, normalizeRowPreview } from '../shared/defaults.js';
+import { normalizeAutoCleanSettings, normalizeExportFormat, normalizeKeepAwake, normalizeNotificationSettings, normalizeRowPreview, STATE_VERSION } from '../shared/defaults.js';
 
 /**
  * 把任意读入值收成对象：非对象（含 null / 数组以外的基本类型）一律当空对象。
@@ -64,8 +64,10 @@ export function readState(): KeeperState {
   const settings = asRecord(raw.settings);
   const hiddenRaw = Array.isArray(raw.hiddenPanels) ? (raw.hiddenPanels as unknown[]) : [];
   const hidden = hiddenRaw.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length < 200);
+  // 存量设置一律以文件里的值为准（含闲置天数、大小阈值这类用户手改过的字段），
+  // 默认值只在字段缺失或非法时才补上，绝不回写、改写已存的值。
   return {
-    version: 1,
+    version: STATE_VERSION,
     hiddenPanels: [...new Set(hidden)],
     settings: {
       deleteMode: settings.deleteMode === 'delete' ? 'delete' : 'trash',
@@ -83,7 +85,7 @@ export function readState(): KeeperState {
 /** 归一化后写回 `state.json`，刷新 `updatedAt` 并返回实际落盘的内容。 */
 export function writeState(state: KeeperState): KeeperState {
   const next: KeeperState = {
-    version: 1,
+    version: STATE_VERSION,
     hiddenPanels: [...new Set(state.hiddenPanels ?? [])],
     settings: {
       deleteMode: state.settings?.deleteMode === 'delete' ? 'delete' : 'trash',

@@ -80,7 +80,7 @@ export const DEFAULT_SETTINGS: KeeperSettings = {
   notifications: { ...NOTIFY_DEFAULTS },
   // 手工触发的「自动整理」建议：客户端只做预览，
   // 用户明确确认后才执行，绝不挂后台定时器。
-  autoClean: { enabled: false, idleDays: 30, sizeMb: 10, includeBlank: false, action: 'archive', excludedWorkspaces: [] },
+  autoClean: { enabled: false, idleDays: 30, sizeMb: 50, includeBlank: false, action: 'archive', excludedWorkspaces: [] },
   // 防休眠：两个开关默认都开，但互不联动，
   // 生效条件是「始终」或「对话时且有任务在跑」。
   keepAwake: { dialogue: true, always: true },
@@ -178,9 +178,15 @@ export function normalizeNotificationSettings(value: unknown): NotifySettings {
   };
 }
 
-/** `state.json` 的初始值：版本 1、无隐藏面板、`updatedAt` 为 0（首次写入时由宿主刷新）。 */
+/**
+ * `state.json` 的结构版本，只用于标记，不参与改写存量数据：文件里存着的设置一律优先，
+ * 默认值只在字段缺失或非法时补位。
+ */
+export const STATE_VERSION = 2;
+
+/** `state.json` 的初始值：无隐藏面板、`updatedAt` 为 0（首次写入时由宿主刷新）。 */
 export const DEFAULT_STATE: KeeperState = {
-  version: 1,
+  version: STATE_VERSION,
   hiddenPanels: [],
   settings: { ...DEFAULT_SETTINGS },
   updatedAt: 0,
@@ -219,7 +225,7 @@ export function normalizeAutoCleanSettings(value: unknown): AutoCleanSettings {
   return {
     enabled: raw.enabled === true,
     idleDays: clampInt(raw.idleDays, 0, 3650, 30),
-    sizeMb: clampInt(raw.sizeMb, 0, 102400, 10),
+    sizeMb: clampInt(raw.sizeMb, 0, 102400, 50),
     includeBlank: raw.includeBlank === true,
     action,
     excludedWorkspaces: Array.isArray(raw.excludedWorkspaces)

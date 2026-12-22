@@ -2,6 +2,8 @@
 /* structural lines: light uses the darker l2 hairline, dark keeps the host's original l1 1px */
 body{--ss-line:var(--dsw-alias-border-l2);--ss-line-w:0.5px;--ss-logobg:var(--dsw-alias-bg-skeleton)}
 body[data-ds-dark-theme]{--ss-line:var(--dsw-alias-border-l1);--ss-line-w:1px;--ss-logobg:var(--dsw-alias-bg-layer-2)}
+/* 宿主发布的两条窗口边距：标题栏高度与弹窗顶边距；旧宿主没有就退回 0 / 24px */
+body{--ss-chrome-top:var(--dsh-frame-chrome-top, var(--dsh-windows-titlebar-height, 0px));--ss-overlay-top:max(24px, var(--dsh-frame-overlay-top, 24px))}
 .ss-root{height:100%;overflow:auto;overflow-x:hidden;overflow-anchor:none;scrollbar-gutter:stable;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5;--ss-surface:color-mix(in srgb, var(--dsw-alias-label-primary) 6%, var(--dsw-alias-bg-base));--ss-surface-hover:color-mix(in srgb, var(--dsw-alias-label-primary) 11%, var(--dsw-alias-bg-base))}
 .ss-launcherwrap{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .ss-dot{display:block;flex:none;width:6px;height:6px;border-radius:50%;corner-shape:round;pointer-events:none;box-sizing:border-box}
@@ -399,8 +401,16 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-switch:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary));outline-offset:2px}
 .ss-switch span{position:absolute;top:2px;left:2px;display:block;width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-switch-thumb,var(--dsw-alias-label-secondary));transition:transform .26s cubic-bezier(.3,0,.2,1),background-color .26s ease}
 .ss-switch[aria-checked="true"] span{transform:translateX(16px);background:var(--dsw-alias-label-primary-foreground,var(--dsw-alias-bg-base))}
-.ss-overlay{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px;-webkit-app-region:no-drag}
-.ss-modal{position:relative;-webkit-app-region:no-drag;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:12px;max-width:480px;width:100%;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.ss-overlay{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:var(--ss-overlay-top) 24px 24px;-webkit-app-region:no-drag}
+/* 只画标题栏下沿以下，overlay 自身仍全屏拦截点击；与宿主 Modal 的 root/mask 同构 */
+.ss-overlay::before{content:'';position:absolute;inset:var(--ss-chrome-top) 0 0;background:var(--dsw-alias-bg-mask-1,rgba(0,0,0,.45));backdrop-filter:var(--dsw-mask-blur,none);animation:ss-scrim-in .18s ease-out}
+/* 从已带遮罩的弹窗里打开的新窗口（nested）：只画面板，不再叠第二层遮罩 */
+.ss-overlay.ss-overlay-flat::before{display:none}
+/* 面板内的对话框（如「会话自动整理」）：以管家页面为定位基准居中，而不是整个窗口 */
+.ss-root.ss-main{position:relative}
+.ss-overlay.ss-overlay-inpanel{position:absolute;inset:0;padding:24px}
+.ss-overlay.ss-overlay-inpanel::before{inset:0}
+.ss-modal{position:relative;z-index:1;-webkit-app-region:no-drag;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:12px;max-width:480px;width:100%;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 .ss-modalclose{position:absolute;top:10px;right:10px;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background .15s ease,color .15s ease}
 .ss-modalclose svg{display:block}
 .ss-modalclose:hover{background:var(--dsw-alias-interactive-bg-hover, var(--ss-surface-hover));color:var(--dsw-alias-label-primary)}
@@ -447,11 +457,19 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-filenamekey{flex:none;font-size:12px;color:var(--dsw-alias-label-secondary)}
 .ss-filenameval{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--dsw-alias-label-primary)}
 .ss-modalfoot .ss-modalfootstart{margin-right:auto}
-.ss-autocleanmodal{width:min(780px,calc(100vw - 48px));max-width:none;max-height:calc(100vh - 48px);display:flex;flex-direction:column;overflow:hidden;--ss-surface:color-mix(in srgb,var(--dsw-alias-label-primary) 10%,var(--dsw-alias-bg-layer-2));--ss-surface-hover:color-mix(in srgb,var(--dsw-alias-label-primary) 16%,var(--dsw-alias-bg-layer-2))}
+.ss-autocleanmodal{box-sizing:border-box;width:min(780px,calc(100vw - 48px));max-width:none;max-height:100%;display:flex;flex-direction:column;overflow:hidden;--ss-ac-gutter:18px;--ss-surface:color-mix(in srgb,var(--dsw-alias-label-primary) 10%,var(--dsw-alias-bg-layer-2));--ss-surface-hover:color-mix(in srgb,var(--dsw-alias-label-primary) 16%,var(--dsw-alias-bg-layer-2))}
+/* 滚动容器给滚动条预留的槽宽会让卡片整体左缩，底部按钮补同样的右侧内边距才能和卡片右边缘齐平 */
+.ss-autocleanmodal .ss-modalfoot{padding-right:var(--ss-ac-gutter)}
 .ss-autocleanmodal .ss-btn:not(.primary):not(.danger){background:var(--ss-surface);border-color:var(--ss-line)}
 .ss-autocleanmodal .ss-btn:not(.primary):not(.danger):hover:not(:disabled){background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l2)}
-.ss-autocleanbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;overflow:auto;margin:2px 0 16px}
-.ss-autocleancard{display:flex;flex-direction:column;min-height:0;padding:16px;border:var(--ss-line-w) solid var(--ss-line);border-radius:12px}
+.ss-autocleanbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;margin:2px 0 16px}
+/* 滚动条收窄并留出与卡片的间距：滑块视觉宽 4px，左右对称各留 7px。
+   不对称的边框会让圆角按整条轨道算、再被 content-box 裁成平角，看起来像被切掉一块。 */
+.ss-autocleanbody::-webkit-scrollbar{width:var(--ss-ac-gutter)}
+.ss-autocleanbody::-webkit-scrollbar-track{background:transparent}
+.ss-autocleanbody::-webkit-scrollbar-thumb{background-color:color-mix(in srgb,var(--dsw-alias-label-primary) 24%,transparent);background-clip:content-box;border:7px solid transparent;border-radius:999px}
+.ss-autocleanbody::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--dsw-alias-label-primary) 40%,transparent)}
+.ss-autocleancard{flex:none;display:flex;flex-direction:column;min-height:0;padding:16px;border:var(--ss-line-w) solid var(--ss-line);border-radius:12px}
 .ss-autocleancardrules{flex:none;background:var(--dsw-alias-bg-layer-2)}
 .ss-ac-master{display:flex;align-items:center;gap:10px;padding-top:2px}
 .ss-ac-masterlabel{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
@@ -464,7 +482,7 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-autocleancardpreview.is-off .ss-aclist,.ss-autocleancardpreview.is-off .ss-ac-empty{opacity:.5}
 .ss-autocleancardpreview.is-off .ss-ac-summary{opacity:.55}
 .ss-autocleancardpreview.is-off .ss-ac-cardhead{opacity:.65}
-.ss-autocleancardpreview{flex:none;height:min(260px,38vh);padding:16px;overflow:hidden;background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,var(--dsw-alias-bg-layer-2))}
+.ss-autocleancardpreview{flex:none;height:min(260px,38vh);padding:16px;overflow:hidden;background:var(--dsw-alias-bg-layer-2)}
 .ss-ac-rulegrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 40px}
 .ss-ac-rule{min-width:0;padding:12px 0;border-top:var(--ss-line-w) solid var(--ss-line)}
 .ss-ac-rule:nth-child(1),.ss-ac-rule:nth-child(2){border-top:0}
@@ -485,7 +503,7 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-ac-exclinner{min-height:0;overflow:hidden}
 .ss-ac-excllist{margin-top:0;max-height:160px;overflow:auto;padding:8px;border:var(--ss-line-w) solid var(--ss-line);border-radius:8px;background:var(--dsw-alias-bg-layer-1)}
 .ss-ac-excllist .ss-acchecks{gap:6px 14px;max-height:none;overflow:visible;padding:0}
-.ss-ac-rule-summary{padding:9px 12px;border:var(--ss-line-w) solid var(--ss-line);border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,var(--dsw-alias-bg-layer-2));font-size:11px;line-height:1.7;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-ac-rule-summary{flex:none;margin:-4px 0;padding:9px 12px;border:var(--ss-line-w) solid var(--ss-line);border-radius:8px;background:var(--dsw-alias-bg-layer-2);font-size:11px;line-height:1.7;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ss-ac-rule-summary:focus-visible{outline:2px solid color-mix(in srgb,var(--dsw-alias-label-primary) 40%,transparent);outline-offset:2px}
 .ss-ac-summarytip{position:fixed;z-index:1500;box-sizing:border-box;padding:10px 12px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l2);border-radius:10px;box-shadow:var(--dsw-elevation-prominent,0 10px 30px rgba(0,0,0,.35));color:var(--dsw-alias-label-primary);font-size:12px;line-height:1.5;white-space:normal;word-break:break-word;pointer-events:none;animation:ss-ac-tip-in .14s ease-out}
 .ss-ac-summarytip-tail{position:absolute;bottom:-6px;width:10px;height:10px;background:var(--dsw-alias-bg-layer-2);border-right:1px solid var(--dsw-alias-border-l2);border-bottom:1px solid var(--dsw-alias-border-l2);transform:rotate(45deg)}
@@ -495,7 +513,9 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-ac-tiplane{color:var(--dsw-alias-label-secondary);font-weight:600}
 .ss-ac-tipvalue{color:var(--dsw-alias-label-primary)}
 @media (prefers-reduced-motion: reduce){.ss-ac-summarytip{animation:none}}
-.ss-ac-rule-summary.is-off{opacity:.5}
+/* 关闭时只把文字调淡；整条降透明度会把背景一起压暗，比另外两张卡深一档 */
+.ss-ac-rule-summary.is-off .ss-ac-rslabel,
+.ss-ac-rule-summary.is-off .ss-ac-rsval{opacity:.55}
 .ss-ac-rule-summary .ss-ac-rslabel{color:var(--dsw-alias-label-secondary)}
 .ss-ac-rule-summary .ss-ac-rsval{color:var(--dsw-alias-label-primary);font-weight:600}
 @media (prefers-reduced-motion:reduce){.ss-ac-exclwrap{transition:none}}
@@ -509,7 +529,8 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-ac-summary{font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ss-ac-excluded{margin-top:6px;font-size:11px;line-height:1.6;color:var(--dsw-alias-label-tertiary);word-break:break-word}
 .ss-ac-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
-.ss-btnbadge{margin-left:6px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;min-width:14px;height:14px;padding:0 4px;border-radius:999px;background:var(--dsw-alias-state-warn-primary);color:#2b2100;font-size:11px;line-height:1}
+/* 数字小圆点用淡橙底 + 橙字（与列表里的原因 pill 同一套色），实心橙底压深色字在小尺寸下会发糊 */
+.ss-btnbadge{margin-left:6px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;min-width:16px;height:15px;padding:0 5px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 12%,transparent);color:var(--dsw-alias-state-warn-primary);font-size:11px;font-weight:600;line-height:1}
 .ss-acrow{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:12px 0;border-top:var(--ss-line-w) solid var(--ss-line)}
 .ss-ac-group + .ss-acrow{border-top:none;padding-top:6px}
 .ss-acrowcolumn{flex-direction:column;align-items:stretch}
@@ -543,7 +564,9 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-acitem input{accent-color:var(--dsw-alias-brand-primary);margin:2px 0 0;flex:none}
 .ss-acitemmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .ss-acitemtitle{font-size:12px;color:var(--dsw-alias-label-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ss-acitemmeta{font-size:11px;color:var(--dsw-alias-label-secondary);display:flex;flex-wrap:wrap;gap:8px}
+.ss-acitemmeta{font-size:11px;color:var(--dsw-alias-label-tertiary);display:flex;flex-wrap:wrap;gap:0}
+/* 标题下的一行元信息用圆点连起来，比空格分隔更清楚是哪几段 */
+.ss-acitemmeta>span+span::before{content:'·';margin:0 6px;color:currentColor}
 .ss-acreasons{display:flex;flex-wrap:wrap;gap:4px;flex:none}
 .ss-acreason{font-size:11px;line-height:18px;padding:0 6px;border-radius:999px;color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 10%,transparent);white-space:nowrap}
 .ss-ac-empty{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 12px;text-align:center}
@@ -844,8 +867,9 @@ body:not([data-ds-dark-theme]) .ss-detail{--ss-detail-bg:color-mix(in srgb,var(-
    settings.section.icon (id = settings.section id), so the nav glyph is
    registered as slot content instead of being patched into the shell's DOM. --- */
 /* --- quick jump palette (session-wide Ctrl+Alt+K) --- */
-.ss-qj-overlay{position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:12vh 24px 24px;-webkit-app-region:no-drag}
-.ss-qj-panel{width:min(720px,100%);max-height:70vh;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden}
+.ss-qj-overlay{position:fixed;inset:0;z-index:1300;display:flex;align-items:flex-start;justify-content:center;padding:12vh 24px 24px;-webkit-app-region:no-drag}
+.ss-qj-overlay::before{content:'';position:absolute;inset:var(--ss-chrome-top) 0 0;background:var(--dsw-alias-bg-mask-1,rgba(0,0,0,.45));backdrop-filter:var(--dsw-mask-blur,none);animation:ss-scrim-in .18s ease-out}
+.ss-qj-panel{position:relative;z-index:1;width:min(720px,100%);max-height:70vh;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden}
 .ss-qj-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 16px 16px;font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .ss-qj-headtitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ss-qj-close{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:none;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background .15s ease,color .15s ease}

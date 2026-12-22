@@ -554,7 +554,7 @@ export function BackupDialog(props: BackupDialogProps) {
         h('div', { className: 'ss-bkgroup' }, t('backupSelect')),
         list.length === 0 ? h('div', { className: 'ss-bkempty' }, t('backupEmpty')) : h('div', { className: 'ss-bklist' }, list.map((item: BackupFileRow) => h('div', { key: item.name, className: 'ss-bkrow' + (selected === item.name ? ' on' : ''), onClick: () => { if (!busy) setSelected(item.name); }, onDoubleClick: () => { if (!busy) void pick(item.name); } },
           h('div', { className: 'ss-bkname' }, item.name, h('div', { className: 'ss-bkrowmeta' }, fmtBytes(item.size) + ' · ' + new Date(item.mtime).toLocaleString())),
-          h('button', { type: 'button', className: 'ss-bkdel', disabled: busy, 'aria-label': t('backupDeleteAria').replace('{name}', item.name), title: t('backupDelete'), onClick: (event: { stopPropagation(): void; currentTarget: Element }) => { event.stopPropagation(); if (busy) return; if (deleteTarget && deleteTarget.name === item.name) { closeDelete(); return; } setDeletePos(null); setDeleteAnchor(event.currentTarget); setDeleteTarget(item); } },
+          h('button', { type: 'button', className: 'ss-bkdel', disabled: busy, 'aria-label': t('backupDeleteAria').replace('{name}', item.name), onClick: (event: { stopPropagation(): void; currentTarget: Element }) => { event.stopPropagation(); if (busy) return; if (deleteTarget && deleteTarget.name === item.name) { closeDelete(); return; } setDeletePos(null); setDeleteAnchor(event.currentTarget); setDeleteTarget(item); } },
             h('svg', { width: 14, height: 14, viewBox: '0 0 24 24', 'aria-hidden': 'true' },
               h('path', { d: 'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' }))),
           h('span', { className: 'ss-bkpick' })))),
@@ -626,5 +626,7 @@ export function BackupDialog(props: BackupDialogProps) {
   // 仅点「确定」后的详情面板内容超长（备份信息 + 恢复项 + 冲突 + 插件清单），
   // 需要锁定高度让正文内部滚动、底部按钮留在可视区；选文件与导出面板按内容高自适应。
   const modalClass = panel === 'export' || panel === 'list' ? 'ss-bkmodal ss-bkmodal-fit' : 'ss-bkmodal ss-bkmodal-scroll';
-  return h('div', { className: 'ss-overlay', onMouseDown: (event: { target: unknown; currentTarget: unknown }) => { if (event.target === event.currentTarget && !busy) onClose(); } }, h('div', { className: modalClass }, body, deleteBubble));
+  // 这个对话框永远开在已有遮罩的宿主之上（管家面板弹窗自己的遮罩，或官方设置窗口的遮罩），
+  // 所以只画自己的面板，不再叠一层遮罩把背景压黑。
+  return h('div', { className: 'ss-overlay ss-overlay-flat', onMouseDown: (event: { target: unknown; currentTarget: unknown }) => { if (event.target === event.currentTarget && !busy) onClose(); } }, h('div', { className: modalClass }, body, deleteBubble));
 }

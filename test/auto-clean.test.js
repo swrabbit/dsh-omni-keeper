@@ -11,7 +11,7 @@ test('auto clean normalize: host defaults', () => {
   assert.deepEqual(normalizeAutoCleanSettings(null), {
     enabled: false,
     idleDays: 30,
-    sizeMb: 10,
+    sizeMb: 50,
     includeBlank: false,
     action: 'archive',
     excludedWorkspaces: [],

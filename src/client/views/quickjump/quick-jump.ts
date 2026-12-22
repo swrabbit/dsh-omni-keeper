@@ -229,7 +229,8 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
   function askClearNotifyHistory() {
     if (confirmOpen) return;
     const overlay = document.createElement('div');
-    overlay.className = 'ss-overlay';
+    // 确认框永远开在快速跳转面板之上，面板已有遮罩，这里只拦截点击、不再铺第二层。
+    overlay.className = 'ss-overlay ss-overlay-flat';
     overlay.style.zIndex = '1350';
     overlay.setAttribute('role', 'presentation');
     const modal = document.createElement('div');
