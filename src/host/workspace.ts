@@ -20,6 +20,66 @@ type DesktopFilesReady = DshDesktopFiles & { open: NonNullable<DshDesktopFiles['
 
 /* --------------------------------------------------------------- registry */
 
+/** 归一化后比较两个目录是否相同；Windows 下路径大小写不敏感。 */
+function sameDirectory(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  try {
+    const ra = path.resolve(a);
+    const rb = path.resolve(b);
+    return process.platform === 'win32' ? ra.toLowerCase() === rb.toLowerCase() : ra === rb;
+  } catch {
+    return a === b;
+  }
+}
+
+/**
+ * 取工作区主目录：0.4 起目录移到默认环境的 resources 上（`path` 字段删除），
+ * 旧版直接挂在 `workspace.path`。两种宿主都取不到时返回空串。
+ */
+export function workspaceMainDirectory(ctx: DshHostCtx, workspace: DshWorkspace | null | undefined): string {
+  if (!workspace) return '';
+  try {
+    const environments = ctx.workspaceRegistry?.environments;
+    if (
+      environments &&
+      typeof environments.mainDirectory === 'function' &&
+      typeof workspace.defaultEnvironmentId === 'string'
+    ) {
+      const dir = environments.mainDirectory(workspace.defaultEnvironmentId);
+      if (typeof dir === 'string' && dir) return dir;
+    }
+  } catch {
+    /* 环境表不可用时退回旧字段 */
+  }
+  return typeof workspace.path === 'string' ? workspace.path : '';
+}
+
+/** 同步按主目录匹配工作区；0.4 的 resolveByPath 是异步的，通知等同步链路用这份遍历。 */
+function findWorkspaceByMainDirectorySync(ctx: DshHostCtx, targetPath: string): DshWorkspace | null {
+  try {
+    for (const workspace of ctx.workspaceRegistry.list()) {
+      if (sameDirectory(workspaceMainDirectory(ctx, workspace), targetPath)) return workspace;
+    }
+  } catch {
+    /* 注册表不可用时按未命中处理 */
+  }
+  return null;
+}
+
+/** 按路径解析工作区：优先宿主 resolveByPath（await 同时兼容 0.4 Promise 与旧版同步返回），再退回本地遍历。 */
+async function resolveWorkspaceByPath(ctx: DshHostCtx, targetPath: string): Promise<DshWorkspace | null> {
+  const registry = ctx.workspaceRegistry;
+  if (typeof registry.resolveByPath === 'function') {
+    try {
+      const found = await registry.resolveByPath(targetPath);
+      if (found) return found;
+    } catch {
+      /* 目标目录不存在等宿主错误：继续用目录表兜底 */
+    }
+  }
+  return findWorkspaceByMainDirectorySync(ctx, targetPath);
+}
+
 /** 找出包含该会话的工作区；注册表不可用时返回 null。 */
 export function workspaceContaining(ctx: DshHostCtx, sessionId: string): DshWorkspace | null {
   try {
@@ -59,15 +119,11 @@ export async function attachSession(
     workspace = null;
   }
   if (!workspace && workspacePath) {
-    try {
-      workspace = ctx.workspaceRegistry.resolveByPath(workspacePath) ?? null;
-    } catch {
-      workspace = null;
-    }
+    workspace = await resolveWorkspaceByPath(ctx, workspacePath);
   }
   if (!workspace && workspacePath) {
     try {
-      workspace = ctx.workspaceRegistry.create(workspacePath, workspaceTitle || undefined);
+      workspace = await ctx.workspaceRegistry.create(workspacePath, workspaceTitle || undefined);
     } catch {
       workspace = null;
     }
@@ -238,15 +294,23 @@ export async function openWorkspacePath(ctx: DshHostCtx, payload: unknown): Prom
 /** 把工作目录翻成显示名：优先用注册表里的工作区标题，取不到就退回目录名。 */
 export function workspaceLabelFor(ctx: DshHostCtx, cwd: string | null | undefined): string {
   if (!cwd) return '';
+  // 旧版 resolveByPath 是同步方法；0.4 起返回 Promise，而通知元信息是同步组装的，
+  // 不能在这里 await。识别到 thenable 时跳过宿主查询，改走下面的主目录遍历。
   try {
     const registry = ctx.workspaceRegistry;
     if (registry && typeof registry.resolveByPath === 'function') {
-      const workspace = registry.resolveByPath(cwd);
-      if (workspace && typeof workspace.title === 'string' && workspace.title) return workspace.title;
+      const maybe = registry.resolveByPath(cwd) as unknown;
+      const isThenable = !!maybe && typeof (maybe as Promise<unknown>).then === 'function';
+      if (!isThenable) {
+        const workspace = maybe as DshWorkspace | null | undefined;
+        if (workspace && typeof workspace.title === 'string' && workspace.title) return workspace.title;
+      }
     }
   } catch {
-    /* 退回用文件夹名 */
+    /* 退回主目录遍历 */
   }
+  const matched = findWorkspaceByMainDirectorySync(ctx, cwd);
+  if (matched?.title) return matched.title;
   try {
     return path.basename(cwd);
   } catch {

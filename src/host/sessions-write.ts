@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { dirSize, listSessionDirs, sessionInfo, type SessionDirEntry } from './sessions-read.js';
-import { attachSession, detachSession, runningSet, workspaceContaining } from './workspace.js';
+import { attachSession, detachSession, runningSet, workspaceContaining, workspaceMainDirectory } from './workspace.js';
 import { LEGACY_META_NAME, META_NAME } from './constants.js';
 import { sessionsRoot, trashRoot } from './paths.js';
 import { asRecord, assertSessionId, errorCode, errorMessage, fail, readJson, readRegistryState, writeJson } from './state.js';
@@ -218,7 +218,7 @@ export async function deleteSessions(ctx: DshHostCtx, payload: unknown): Promise
         title: info.title,
         workspaceId: workspace?.id ?? null,
         workspaceTitle: workspace?.title ?? '',
-        workspacePath: workspace?.path ?? '',
+        workspacePath: workspaceMainDirectory(ctx, workspace),
         originalDir: found.dir,
         wasArchived: registry.archived.has(id),
       });

@@ -162,8 +162,10 @@ interface DshHostCtx {
 interface DshWorkspace {
   id: string;
   title?: string;
-  /** 工作区目录；宿主没给时为 undefined（回收站记录按空串兜底）。 */
+  /** 工作区目录（0.3 字段；0.4 起删除，改由默认环境的 resources 提供）。 */
   path?: string;
+  /** 0.4 起的默认环境 id，配合 environments.mainDirectory 取主目录。 */
+  defaultEnvironmentId?: string;
   createdAt?: number;
   updatedAt?: number;
   sessionIds: string[];
@@ -171,12 +173,21 @@ interface DshWorkspace {
   attachSession(sessionId: string): Promise<unknown>;
 }
 
+/** 工作区环境表：0.4 起保存一个工作区的本地目录等资源。 */
+interface DshWorkspaceEnvironments {
+  mainDirectory(environmentId: string): string | undefined;
+}
+
 /** 工作区注册表：按 id / 路径查，缺路径时可新建；会话的归档与固定也挂在这里。 */
 interface DshWorkspaceRegistry {
   list(): DshWorkspace[];
-  get(id: string): DshWorkspace | null;
-  resolveByPath(cwd: string): DshWorkspace | null;
-  create(cwd: string, title?: string): DshWorkspace;
+  get(id: string): DshWorkspace | null | undefined;
+  /** 0.4 起为异步 Promise；旧版同步返回，调用处统一 await。 */
+  resolveByPath(cwd: string): DshWorkspace | null | undefined | Promise<DshWorkspace | null | undefined>;
+  /** 0.4 起为异步 Promise；旧版同步返回，调用处统一 await。 */
+  create(cwd: string, title?: string): DshWorkspace | Promise<DshWorkspace>;
+  /** 0.4 起存在；旧版宿主没有该字段。 */
+  environments?: DshWorkspaceEnvironments;
   archiveSession?(sessionId: string, options?: { stopActivity?: boolean }): Promise<unknown>;
   unarchiveSession?(sessionId: string): Promise<unknown>;
   unpinSession?(sessionId: string): Promise<unknown>;

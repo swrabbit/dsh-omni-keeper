@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { readTrash } from './sessions-write.js';
-import { runningSet, canOpenWorkspacePath } from './workspace.js';
+import { runningSet, canOpenWorkspacePath, workspaceMainDirectory } from './workspace.js';
 import { ASSISTANT_MESSAGE_PREFIX, LINE_START_BYTE, MAX_PENDING_BYTES, NEWLINE_BYTE, SESSION_TITLE_PREFIX, USER_MESSAGE_PREFIX, ZSTD_MAGIC } from './constants.js';
 import { ENGINE_RANGE, dataDir, detectHostVersion, sessionsRoot, trashRoot } from './paths.js';
 import { asRecord, assertSessionId, readRegistryState, readState, type RegistryState } from './state.js';
@@ -661,7 +661,7 @@ export async function buildBootstrap(ctx: DshHostCtx): Promise<Bootstrap> {
     workspaces.push({
       id: workspace.id,
       title: workspace.title ?? '',
-      path: workspace.path ?? '',
+      path: workspaceMainDirectory(ctx, workspace),
       createdAt: workspace.createdAt ?? 0,
       updatedAt: workspace.updatedAt ?? 0,
       sessions,
