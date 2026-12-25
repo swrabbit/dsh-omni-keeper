@@ -18,13 +18,17 @@ export interface UpdateBannerProps {
   t: (key: string) => string;
   rows?: UpdateBannerRow[];
   filtered?: boolean;
+  /** 点击「全部更新」；批量排队与执行逻辑接入前可以不传。 */
+  onUpdateAll?: () => void;
+  /** 批量更新进行中时禁用按钮。 */
+  updateAllBusy?: boolean;
   onClose?: () => void;
   onShowAll?: () => void;
 }
 
 /** 更新提示条：一行文案汇总可更新数量与名字，悬停给出逐包的版本对比。 */
 export function UpdateBanner(props: UpdateBannerProps = { t: (key: string) => key }) {
-  const { t, rows, onClose, filtered, onShowAll } = props;
+  const { t, rows, onClose, filtered, onShowAll, onUpdateAll, updateAllBusy } = props;
   const list = Array.isArray(rows) ? rows : [];
   const names = list.map((row) => row.name).join('、');
   const line = (filtered ? t('panelUpdatesShowing') : t('panelUpdatesBanner'))
@@ -89,6 +93,20 @@ export function UpdateBanner(props: UpdateBannerProps = { t: (key: string) => ke
             t('panelUpdatesShowAll'),
           )
         : null,
+      React.createElement(
+        'button',
+        {
+          type: 'button',
+          className: 'ss-updatebannerlink',
+          disabled: updateAllBusy === true,
+          onClick: (event: { stopPropagation(): void }) => {
+            event.stopPropagation();
+            // 批量更新的排队与逐个执行流程后续接入。
+            if (onUpdateAll) onUpdateAll();
+          },
+        },
+        t('panelUpdateAll'),
+      ),
       React.createElement(
         'button',
         {

@@ -11,7 +11,7 @@ import { React } from '../../core/react.js';
 import { showActionNote } from '../../ui/action-notes.js';
 import type { ActionNoteTone } from '../../ui/action-notes.js';
 import { writeLastUpdateCheck, writeUpdateCache } from '../../state/prefs.js';
-import { AlertIcon, CheckCircleIcon, CopyIcon, MenuCheckIcon, PackageMinusIcon, SpinnerIcon, TrashIcon } from '../../ui/icons.js';
+import { AlertIcon, CheckCircleIcon, CopyIcon, MenuCheckIcon, SpinnerIcon, TrashIcon } from '../../ui/icons.js';
 import { Tip } from '../../ui/tip.js';
 import { isOwnEntryId } from '../../../shared/constants.js';
 import type {
@@ -933,7 +933,7 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
     const displayName = (item && (item.bundle || item.moduleName)) || '';
     setConfirm({
       title: t('uninstallConfirmTitle'),
-      icon: PackageMinusIcon,
+      icon: TrashIcon,
       body: t('uninstallConfirmBody').replace('{name}', displayName),
       confirmLabel: t('uninstallConfirmAction'),
       danger: true,
