@@ -731,7 +731,7 @@ export function PlayIcon(props?: IconProps) {
   );
 }
 
-/** 禁止与停用。 */
+/** 停用图标：圆圈中间一横。 */
 export function BanIcon(props?: IconProps) {
   const size = Number(props?.size) || 12;
   return React.createElement(
@@ -749,7 +749,7 @@ export function BanIcon(props?: IconProps) {
       'aria-hidden': 'true',
     },
     React.createElement('circle', { cx: 8, cy: 8, r: 5.8 }),
-    React.createElement('path', { d: 'M4.1 11.9 11.9 4.1' }),
+    React.createElement('path', { d: 'M5.4 8h5.2' }),
   );
 }
 
