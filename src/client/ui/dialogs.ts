@@ -5,11 +5,11 @@ import { cx } from '../core/format.js';
 import { React } from '../core/react.js';
 import { CloseIcon, MenuCheckIcon } from './icons.js';
 
-/** 确认框里的一行条目：标题 + 右侧元信息。 */
+/** 确认框里的一行条目：标题 + 右侧元信息（文本或版本区间等节点）。 */
 export interface ConfirmDialogItem {
   key?: string | number;
   title?: string;
-  meta?: string;
+  meta?: unknown;
 }
 
 /** 确认框的折叠预览：前缀 + 条目名。 */
@@ -40,6 +40,10 @@ export interface ConfirmDialogProps {
   icon?: unknown;
   iconDanger?: boolean;
   focusConfirm?: boolean;
+  /** 右上角是否显示关闭按钮；默认不显示，避免影响既有确认框。 */
+  closable?: boolean;
+  /** 清单上方是否显示分隔线；默认显示，仅全部更新弹窗关闭。 */
+  itemsDivider?: boolean;
   onCancel: () => void;
   onConfirm?: () => void;
   busy?: boolean;
@@ -49,7 +53,7 @@ export interface ConfirmDialogProps {
 
 /** 通用确认框：默认聚焦取消，`busy` 时隐藏确认按钮并锁住 Esc 与遮罩点击，预览超过 5 项可展开。 */
 export function ConfirmDialog(props: ConfirmDialogProps) {
-  const { t, title, body, details, items, preview, confirmLabel, cancelLabel, danger, icon, iconDanger, focusConfirm, onCancel, onConfirm, busy, busyLabel, status } = props;
+  const { t, title, body, details, items, preview, confirmLabel, cancelLabel, danger, icon, iconDanger, focusConfirm, closable, itemsDivider, onCancel, onConfirm, busy, busyLabel, status } = props;
   const [expanded, setExpanded] = React.useState(false);
   const cancelRef = React.useRef(null);
   const confirmRef = React.useRef(null);
@@ -83,7 +87,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
       { className: 'ss-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
       React.createElement(
         'h3',
-        { className: icon ? 'ss-modaltitle-withicon' : undefined },
+        { className: cx(icon && 'ss-modaltitle-withicon', closable && 'ss-modaltitle-withclose') },
         icon
           ? React.createElement(
               'span',
@@ -93,6 +97,19 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
           : null,
         title,
       ),
+      closable
+        ? React.createElement(
+            'button',
+            {
+              type: 'button',
+              className: 'ss-modalclose',
+              title: t('close'),
+              'aria-label': t('close'),
+              onClick: onCancel,
+            },
+            React.createElement(CloseIcon),
+          )
+        : null,
       React.createElement('p', null, body),
       status
         ? React.createElement(
@@ -130,7 +147,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
             Array.isArray(items) && items.length > 0
               ? React.createElement(
                   'div',
-                  { className: 'ss-confirmsizes' },
+                  { className: cx('ss-confirmsizes', itemsDivider === false && 'ss-confirmsizes--flat') },
                   items.map((item) =>
                     React.createElement(
                       'div',

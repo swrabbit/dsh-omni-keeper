@@ -89,6 +89,8 @@ export interface PluginsTabDeps {
   renderDetailBlock: PluginRowView['renderDetailBlock'];
   renderPanelInlineMeta: PanelInlineMeta['renderPanelInlineMeta'];
   runUpdateCheck: PluginRowView['runUpdateCheck'];
+  updateAllPlugins: PluginRowView['updateAllPlugins'];
+  updateAllBusy: boolean;
   saveHidden: (next: Set<string>) => void;
   scopeFilter: string;
   scopeMatches: PluginCatalog['scopeMatches'];
@@ -154,6 +156,8 @@ export function createPluginsTab(deps: PluginsTabDeps) {
     renderDetailBlock,
     renderPanelInlineMeta,
     runUpdateCheck,
+    updateAllPlugins,
+    updateAllBusy,
     saveHidden,
     scopeFilter,
     scopeMatches,
@@ -329,8 +333,20 @@ export function createPluginsTab(deps: PluginsTabDeps) {
         name: item ? pluginDisplayName(item) : row.moduleName || '—',
         current: row.current,
         latest: row.latest,
+        moduleName: row.moduleName,
+        entryId: row.entryId,
       };
     });
+    // 批量更新只收有包名的行；多入口同包由更新队列再按顶层包名去重。
+    const updateAllTargets = pendingUpdateRows
+      .filter((row) => Boolean(row.moduleName))
+      .map((row) => ({
+        moduleName: row.moduleName as string,
+        entryId: row.entryId,
+        name: row.name,
+        current: row.current,
+        latest: row.latest,
+      }));
     const noMatches =
       filtering && visiblePanels.length === 0 && otherPlugins.length === 0 && orphanPanels.length === 0;
     const inventoryBroken = Boolean(inventory && inventory.supported === false);
@@ -698,6 +714,8 @@ export function createPluginsTab(deps: PluginsTabDeps) {
               t,
               rows: pendingUpdateRows,
               filtered: updatesOnly,
+              updateAllBusy,
+              onUpdateAll: () => updateAllPlugins(updateAllTargets),
               onShowAll: () => exitUpdatesOnly(true),
               onClose: () => {
                 setUpdatesBannerClosed(true);

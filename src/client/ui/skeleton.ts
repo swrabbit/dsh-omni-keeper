@@ -4,13 +4,16 @@
 import { React } from '../core/react.js';
 import { CloseIcon, PanelIcon, type IconProps } from './icons.js';
 import { Tip } from './tip.js';
+import { VersionRange, maxVersionLength } from './version-range.js';
 
-/** 提示条里的一行：插件显示名 + 当前/最新版本。 */
+/** 提示条里的一行：插件显示名 + 当前/最新版本；moduleName/entryId 供批量更新回传。 */
 export interface UpdateBannerRow {
   key?: string | number;
   name: string;
   current?: string | null;
   latest?: string | null;
+  moduleName?: string;
+  entryId?: string | null;
 }
 
 /** 更新提示条入参：`filtered` 表示当前是筛选后的视图，可给「显示全部」入口。 */
@@ -30,6 +33,9 @@ export interface UpdateBannerProps {
 export function UpdateBanner(props: UpdateBannerProps = { t: (key: string) => key }) {
   const { t, rows, onClose, filtered, onShowAll, onUpdateAll, updateAllBusy } = props;
   const list = Array.isArray(rows) ? rows : [];
+  // 新旧版本列按最长项固定宽度，让气泡里所有箭头纵向对齐。
+  const fromWidthCh = maxVersionLength(list.map((row) => row.current));
+  const toWidthCh = maxVersionLength(list.map((row) => row.latest));
   const names = list.map((row) => row.name).join('、');
   const line = (filtered ? t('panelUpdatesShowing') : t('panelUpdatesBanner'))
     .replace('{n}', String(list.length))
@@ -54,7 +60,12 @@ export function UpdateBanner(props: UpdateBannerProps = { t: (key: string) => ke
           React.createElement(
             'span',
             { className: 'ss-updatepopvers' },
-            'v' + String(row.current || '?') + ' → v' + String(row.latest || '?'),
+            React.createElement(VersionRange, {
+              current: row.current,
+              latest: row.latest,
+              fromWidthCh,
+              toWidthCh,
+            }),
           ),
         ),
       ),
@@ -101,7 +112,6 @@ export function UpdateBanner(props: UpdateBannerProps = { t: (key: string) => ke
           disabled: updateAllBusy === true,
           onClick: (event: { stopPropagation(): void }) => {
             event.stopPropagation();
-            // 批量更新的排队与逐个执行流程后续接入。
             if (onUpdateAll) onUpdateAll();
           },
         },

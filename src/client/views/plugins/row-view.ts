@@ -13,6 +13,7 @@ import type { ActionNoteTone } from '../../ui/action-notes.js';
 import { writeLastUpdateCheck, writeUpdateCache } from '../../state/prefs.js';
 import { AlertIcon, CheckCircleIcon, CopyIcon, MenuCheckIcon, SpinnerIcon, TrashIcon } from '../../ui/icons.js';
 import { Tip } from '../../ui/tip.js';
+import { VersionRange, maxVersionLength } from '../../ui/version-range.js';
 import { isOwnEntryId } from '../../../shared/constants.js';
 import type {
   PluginInventory,
@@ -51,6 +52,22 @@ export interface PluginUpdatesSnapshot {
   othersOpen: boolean;
 }
 
+/** 确认框里的一行版本清单：插件名 + 右侧版本变化（文本或版本区间节点）。 */
+export interface PluginDialogItem {
+  key?: string | number;
+  title?: string;
+  meta?: unknown;
+}
+
+/** 全部更新的一个目标包；展示名由清单层匹配后传入。 */
+export interface PluginUpdateAllTarget {
+  moduleName: string;
+  entryId?: string | null;
+  name: string;
+  current?: string | null;
+  latest?: string | null;
+}
+
 /** 确认框请求（`setConfirm` 的入参）。 */
 export interface PluginConfirmRequest {
   title: unknown;
@@ -61,6 +78,9 @@ export interface PluginConfirmRequest {
   iconDanger?: boolean;
   danger?: boolean;
   focusConfirm?: boolean;
+  closable?: boolean;
+  itemsDivider?: boolean;
+  items?: PluginDialogItem[];
   onConfirm: () => void;
   onCancel?: () => void;
 }
@@ -69,6 +89,7 @@ export interface PluginConfirmRequest {
 export interface PluginOutcome {
   title: unknown;
   body?: unknown;
+  details?: unknown[];
   icon?: unknown;
   iconDanger?: boolean;
   busy?: boolean;
@@ -754,6 +775,214 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
       });
   };
 
+  /** 顶层 npm 包名：`@scope/pkg/entry`、`pkg/entry` 都归到包本身，一个包的多个入口只更一次。 */
+  const packageBaseName = (moduleName: string): string => {
+    const parts = moduleName.split('/');
+    if (moduleName.startsWith('@')) return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : moduleName;
+    return parts[0] || moduleName;
+  };
+
+  /** 批量更新期间占用的更新锁，和单个包的 entryId / moduleName 区分开。 */
+  const UPDATE_ALL_KEY = '__update_all__';
+
+  /** 串行更新一批插件：一个装完再装下一个，单个失败不中断，结束统一汇总并可重试失败项。 */
+  const runUpdateAllBatch = async (list: PluginUpdateAllTarget[]): Promise<void> => {
+    if (list.length === 0) return;
+    // 连续更新多个包时，异步闭包里的 pluginUpdates 不会随刷新更新，用本地快照累积剔除。
+    let currentUpdates: PluginUpdateResult | null = pluginUpdates;
+    const dropUpdatedPackage = (pkg: string, entryId?: string | null): void => {
+      if (!currentUpdates || !Array.isArray(currentUpdates.items)) return;
+      const items = currentUpdates.items.filter(
+        (row) =>
+          row &&
+          packageBaseName(row.moduleName || '') !== pkg &&
+          (entryId ? row.entryId !== entryId : true),
+      );
+      currentUpdates = { ...currentUpdates, items };
+      setPluginUpdates(currentUpdates);
+      writeUpdateCache(currentUpdates);
+    };
+    setUpdatingKey(UPDATE_ALL_KEY);
+    setUpdateRegistry('');
+    void bridge
+      .api('pluginRegistry')
+      .then((info) => {
+        if (!info) return;
+        const resolved = typeof info.resolved === 'string' ? info.resolved : '';
+        const configured = typeof info.registry === 'string' ? info.registry : '';
+        setUpdateRegistry(resolved || configured);
+      })
+      .catch(() => {});
+
+    const succeeded: PluginUpdateAllTarget[] = [];
+    const failed: Array<{ target: PluginUpdateAllTarget; message: string }> = [];
+    // 点「后台继续」后不再逐个抢弹窗，安装队列仍在跑，全部结束时再给汇总。
+    let observe = true;
+
+    for (let index = 0; index < list.length; index += 1) {
+      const target = list[index];
+      if (!target) continue;
+      const pkg = packageBaseName(target.moduleName);
+      const requestId = 'all-' + Date.now().toString(36) + '-' + index;
+      const startedAt = Date.now();
+      setUpdateElapsed(0);
+      setUpdatePhase({ requestId, key: pkg, step: 'checking', startedAt, updatedAt: startedAt });
+      if (observe) {
+        setOutcome({
+          title: t('panelUpdateAllRunningTitle'),
+          body: t('panelUpdateAllRunningBody')
+            .replace('{index}', String(index + 1))
+            .replace('{total}', String(list.length))
+            .replace('{name}', target.name),
+          busy: true,
+          live: true,
+          busyLabel: t('panelUpdateBackground'),
+          onCancel: () => {
+            observe = false;
+            setOutcome(null);
+            notifyNote(null, t('panelUpdateAllBackgroundToast'), 'success');
+          },
+          onConfirm: () => {},
+        });
+      }
+
+      const timer = setInterval(() => {
+        setUpdateElapsed(Math.max(1, Math.round((Date.now() - startedAt) / 1000)));
+        void bridge
+          .api('updateProgress', { requestId })
+          .then((progress) => {
+            if (progress && typeof progress.step === 'string') {
+              setUpdatePhase({ requestId, key: pkg, step: progress.step, startedAt, updatedAt: Date.now() });
+            }
+          })
+          .catch(() => {});
+      }, 500);
+
+      try {
+        // 与单个更新一致：先让宿主算出兼容目标版本，再带版本安装，兼容性与来源校验都由宿主把关。
+        const plan = await bridge.api('planPluginUpdate', { name: target.moduleName });
+        const result = await bridge.api('updatePlugin', {
+          name: (plan && plan.name) || target.moduleName,
+          to: (plan && plan.to) || target.latest || undefined,
+          requestId,
+        });
+        if (!result || result.ok !== true) {
+          throw new Error((result && result.error && result.error.message) || t('panelUpdateFailed'));
+        }
+        succeeded.push(target);
+        dropUpdatedPackage(pkg, target.entryId);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : t('panelUpdateFailed');
+        failed.push({ target, message });
+      } finally {
+        clearInterval(timer);
+      }
+    }
+
+    setUpdatingKey('');
+    setUpdatePhase(null);
+    setUpdateElapsed(0);
+    setUpdateRegistry('');
+    void bridge
+      .api('pluginInventory', { refresh: true })
+      .then((next) => {
+        if (next) setInventory(next);
+      })
+      .catch(() => {});
+
+    if (failed.length === 0) {
+      if (updatesOnly) exitUpdatesOnly(true);
+      setOutcome({
+        title: t('panelUpdateAllDoneTitle'),
+        icon: CheckCircleIcon,
+        body: t('panelUpdateAllDoneBody').replace('{n}', String(succeeded.length)),
+        confirmLabel: t('panelUpdateAllOk'),
+        cancelLabel: t('reloadPage'),
+        focusConfirm: true,
+        onConfirm: () => setOutcome(null),
+        onCancel: () => {
+          setOutcome(null);
+          if (typeof window !== 'undefined' && window.location && typeof window.location.reload === 'function') {
+            window.location.reload();
+          }
+        },
+      });
+      return;
+    }
+
+    setOutcome({
+      title: succeeded.length > 0 ? t('panelUpdateAllPartialTitle') : t('panelUpdateAllFailedTitle'),
+      icon: AlertIcon,
+      iconDanger: true,
+      body:
+        succeeded.length > 0
+          ? t('panelUpdateAllPartialBody')
+              .replace('{ok}', String(succeeded.length))
+              .replace('{failed}', String(failed.length))
+          : t('panelUpdateAllFailedBody').replace('{failed}', String(failed.length)),
+      details: failed.map((row) => `${row.target.name}：${row.message}`),
+      confirmLabel: t('panelUpdateAllRetry'),
+      cancelLabel: t('close'),
+      onConfirm: () => {
+        setOutcome(null);
+        void runUpdateAllBatch(failed.map((row) => row.target));
+      },
+      onCancel: () => setOutcome(null),
+    });
+  };
+
+  /** 横幅「全部更新」入口：按包去重，先弹汇总清单确认，再串行安装。 */
+  const updateAllPlugins = (targets?: PluginUpdateAllTarget[]): void => {
+    if (updatingKey) return;
+    const source: PluginUpdateAllTarget[] =
+      Array.isArray(targets) && targets.length > 0
+        ? targets
+        : ((pluginUpdates && pluginUpdates.items) || [])
+            .filter((row): row is PluginUpdateItem => Boolean(row && row.updateAvailable && row.moduleName))
+            .map((row) => ({
+              moduleName: row.moduleName,
+              entryId: row.entryId,
+              name: row.moduleName,
+              current: row.current,
+              latest: row.latest,
+            }));
+    const seen = new Set<string>();
+    const list = source.filter((target) => {
+      const pkg = packageBaseName(target.moduleName);
+      if (!pkg || seen.has(pkg)) return false;
+      seen.add(pkg);
+      return true;
+    });
+    if (list.length === 0) return;
+    // 新旧版本列按本次最长项固定宽度，让确认清单里所有箭头纵向对齐。
+    const fromWidthCh = maxVersionLength(list.map((target) => target.current));
+    const toWidthCh = maxVersionLength(list.map((target) => target.latest));
+    setConfirm({
+      title: t('panelUpdateAllConfirmTitle'),
+      body: t('panelUpdateAllConfirmBody').replace('{n}', String(list.length)),
+      confirmLabel: t('panelUpdateAllConfirmAction'),
+      closable: true,
+      itemsDivider: false,
+      items: list.map((target) => ({
+        key: target.entryId || target.moduleName,
+        title: target.name,
+        meta:
+          target.current || target.latest
+            ? React.createElement(VersionRange, {
+                current: target.current,
+                latest: target.latest,
+                fromWidthCh,
+                toWidthCh,
+              })
+            : '',
+      })),
+      onConfirm: () => {
+        setConfirm(null);
+        void runUpdateAllBatch(list);
+      },
+    });
+  };
+
   const panelDetails = (panel: PluginPanelRow, item: PluginInventoryItem | null | undefined): unknown => {
     const compat = compatInfo(panel.id, item);
     const compatDetail = compatDetailNode(compat);
@@ -1016,7 +1245,7 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
     return nodes;
   };
 
-  return { expandDetail, collapseDetail, togglePanelDetails, renderDetailBlock, safeDetails, CJK_TEXT, descriptionKeyOf, translateDescription, descriptionNode, copiedTimer, copyIdNode, updateMap, updateRowOf, effectTagOf, exitUpdatesOnly, runUpdateCheck, runSingleUpdateCheck, planUpdatePlugin, runUpdatePlugin, panelDetails, pluginDisplayName, pluginDetails, pluginTag, isSelfEntry, canTogglePlugin, canUninstallPlugin, uninstallReason, removableDetail, togglePluginEnabled, askUninstallPlugin, managementControls };
+  return { expandDetail, collapseDetail, togglePanelDetails, renderDetailBlock, safeDetails, CJK_TEXT, descriptionKeyOf, translateDescription, descriptionNode, copiedTimer, copyIdNode, updateMap, updateRowOf, effectTagOf, exitUpdatesOnly, runUpdateCheck, runSingleUpdateCheck, planUpdatePlugin, runUpdatePlugin, updateAllPlugins, panelDetails, pluginDisplayName, pluginDetails, pluginTag, isSelfEntry, canTogglePlugin, canUninstallPlugin, uninstallReason, removableDetail, togglePluginEnabled, askUninstallPlugin, managementControls };
 }
 
 /** 行视图工厂的返回值。 */

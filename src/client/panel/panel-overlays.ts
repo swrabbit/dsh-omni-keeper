@@ -18,6 +18,8 @@ export interface PanelConfirmState {
   preview?: unknown;
   danger?: unknown;
   icon?: unknown;
+  closable?: unknown;
+  itemsDivider?: unknown;
   confirmLabel?: unknown;
   onConfirm?: (() => void) | null;
 }
@@ -170,6 +172,8 @@ export function PanelDialogs(props: PanelDialogsProps) {
           preview: confirm.preview ?? null,
           danger: confirm.danger === true,
           icon: confirm.icon ?? null,
+          closable: confirm.closable === true,
+          itemsDivider: confirm.itemsDivider === false ? false : undefined,
           confirmLabel: confirm.confirmLabel,
           onCancel: () => setConfirm(null),
           onConfirm: confirm.onConfirm,
