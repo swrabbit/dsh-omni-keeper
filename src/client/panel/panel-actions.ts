@@ -223,6 +223,7 @@ export function createPanelActions(deps: PanelActionsDeps) {
       setConfirm({
         title: t('confirmTrashTitle'),
         icon: TrashIcon,
+        closable: true,
         body: t('confirmTrashBody')
           .replace('{n}', String(rows.length || ids.length))
           .replace('{size}', fmtBytes(size)),
@@ -264,6 +265,7 @@ export function createPanelActions(deps: PanelActionsDeps) {
     setConfirm({
       title: t('confirmDeleteTitle'),
       icon: TrashIcon,
+      closable: true,
       body: t('confirmDeleteBody')
         .replace('{n}', String(rows.length || ids.length))
         .replace('{size}', fmtBytes(size)),
@@ -497,6 +499,7 @@ export function createPanelActions(deps: PanelActionsDeps) {
     setConfirm({
       title: t('confirmPurgeTitle'),
       icon: TrashIcon,
+      closable: true,
       body: t('confirmPurgeBody').replace('{n}', String(rows.length)).replace('{size}', fmtBytes(size)),
       details,
       items,
@@ -549,6 +552,7 @@ export function createPanelActions(deps: PanelActionsDeps) {
     setConfirm({
       title: t('confirmEmptyTitle'),
       icon: TrashIcon,
+      closable: true,
       body: t('confirmEmptyBody').replace('{n}', String(trash.length)).replace('{size}', fmtBytes(trashSize)),
       details,
       items,

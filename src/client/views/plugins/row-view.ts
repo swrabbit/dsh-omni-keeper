@@ -823,10 +823,12 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
       const target = list[index];
       if (!target) continue;
       const pkg = packageBaseName(target.moduleName);
+      // 进度认领口径与单个更新一致：按 entryId 或模块名对齐清单行，避免入口 id 带前缀时认领不到。
+      const rowKey = target.entryId || target.moduleName;
       const requestId = 'all-' + Date.now().toString(36) + '-' + index;
       const startedAt = Date.now();
       setUpdateElapsed(0);
-      setUpdatePhase({ requestId, key: pkg, step: 'checking', startedAt, updatedAt: startedAt });
+      setUpdatePhase({ requestId, key: rowKey, step: 'checking', startedAt, updatedAt: startedAt });
       if (observe) {
         setOutcome({
           title: t('panelUpdateAllRunningTitle'),
@@ -852,7 +854,7 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
           .api('updateProgress', { requestId })
           .then((progress) => {
             if (progress && typeof progress.step === 'string') {
-              setUpdatePhase({ requestId, key: pkg, step: progress.step, startedAt, updatedAt: Date.now() });
+              setUpdatePhase({ requestId, key: rowKey, step: progress.step, startedAt, updatedAt: Date.now() });
             }
           })
           .catch(() => {});
@@ -1184,7 +1186,7 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
     ];
     const compat = compatInfo(panelId, item);
     nodes.push(
-      React.createElement('span', { key: 'compat', className: `ss-tag ${compat.tone}`, title: compat.reason }, compat.text),
+      React.createElement('span', { key: 'compat', className: `ss-tag ${compat.tone}`, title: compat.title }, compat.text),
     );
     if (item && isSessionOnly(item)) {
       nodes.push(

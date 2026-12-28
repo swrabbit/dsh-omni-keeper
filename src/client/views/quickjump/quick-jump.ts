@@ -752,7 +752,6 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'ss-qj-close';
-    closeBtn.title = t('close');
     closeBtn.setAttribute('aria-label', t('close'));
     closeBtn.innerHTML = closeIconMarkup(12);
     closeBtn.addEventListener('click', (event) => {

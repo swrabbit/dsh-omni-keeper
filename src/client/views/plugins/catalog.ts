@@ -61,6 +61,8 @@ export interface PluginCompatInfo {
   reason: string;
   tone: CompatTone;
   range: string;
+  /** 悬停提示：兼容且有范围时，在原因后补上具体兼容范围。 */
+  title: string;
 }
 
 /** 目录工厂入参：面板 id、首屏数据、语言、插件清单与三个筛选值。 */
@@ -298,42 +300,54 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
     panelId: string | null | undefined,
     item: PluginInventoryItem | null | undefined,
   ): PluginCompatInfo => {
+    // 仅在兼容且声明了范围时，把具体范围补进行内标签的悬停提示；其余分支维持原原因文案。
+    const compatTagTitle = (reason: string, range: string, tone: CompatTone): string => {
+      if (tone === 'on' && range) {
+        // 本插件兼容时原因文案为空，这里补回默认的「已声明兼容范围」，避免提示只剩范围。
+        const head = reason || t('compatReasonOk');
+        const sep = String(localeId || '').toLowerCase().startsWith('zh') ? '：' : ': ';
+        return head + sep + range;
+      }
+      return reason;
+    };
     const own = panelId === PANEL_ID || Boolean(item && item.bundle && SELF_BUNDLES.has(item.bundle));
     if (own) {
       const state = compatibilityState(boot);
       const tone: CompatTone =
         state.satisfied === true ? 'on' : state.satisfied === false ? 'failed' : 'warn';
       const reason = state.satisfied === true ? '' : compatibilityReasonLabel(boot, t);
+      const range = formatRangeText(state.range || '', true);
       return {
         text: compatibilityLabel(boot, t),
         reason,
         tone,
-        range: formatRangeText(state.range || '', true),
+        range,
+        title: compatTagTitle(reason, range, tone),
       };
     }
     // 清单还没回来：宿主要求尚未读到，这时按「正在读取」显示，不能急着写「未声明」。
     if (inventory == null) {
-      return { text: t('compatReading'), reason: t('compatReadingHint'), tone: 'reading', range: '' };
+      return { text: t('compatReading'), reason: t('compatReadingHint'), tone: 'reading', range: '', title: t('compatReadingHint') };
     }
     if (!item) {
-      return { text: t('compatUnknown'), reason: t('compatNoItemHint'), tone: 'off', range: '' };
+      return { text: t('compatUnknown'), reason: t('compatNoItemHint'), tone: 'off', range: '', title: t('compatNoItemHint') };
     }
     if (isHostBundle(item) || isInternalNode(item)) {
-      return { text: t('compatOk'), reason: t('compatHostHint'), tone: 'on', range: '' };
+      return { text: t('compatOk'), reason: t('compatHostHint'), tone: 'on', range: '', title: t('compatHostHint') };
     }
     const declared = typeof item.engineRange === 'string' ? item.engineRange.trim() : '';
     if (!declared) {
       // 包清单读不到和「确实没声明」是两件事，文案要分开说。
       if (item.engineUnreadable === true) {
-        return { text: t('compatUnknown'), reason: t('compatUnreadableHint'), tone: 'off', range: '' };
+        return { text: t('compatUnknown'), reason: t('compatUnreadableHint'), tone: 'off', range: '', title: t('compatUnreadableHint') };
       }
       if (item.readOnlyReason === 'preset-managed') {
-        return { text: t('compatUndeclared'), reason: t('compatPresetHint'), tone: 'off', range: '' };
+        return { text: t('compatUndeclared'), reason: t('compatPresetHint'), tone: 'off', range: '', title: t('compatPresetHint') };
       }
-      return { text: t('compatUndeclared'), reason: t('compatUndeclaredHint'), tone: 'off', range: '' };
+      return { text: t('compatUndeclared'), reason: t('compatUndeclaredHint'), tone: 'off', range: '', title: t('compatUndeclaredHint') };
     }
     const state = judgeCompatibility(detectClientDshVersion(boot), declared);
-    // 兼容时只说「已声明兼容范围」，具体范围在上一行的「兼容范围」里，不再重复；
+    // 兼容时只说「已声明兼容范围」，行内标签悬停提示可再补上具体范围；
     // 不兼容时才把宿主版本带出来，说清为什么不行。
     const reason =
       state.reason === 'ok'
@@ -343,12 +357,15 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
           : state.reason === 'missing-version'
             ? t('compatReasonNoVersion')
             : t('compatReasonUnparsable');
+    const tone: CompatTone = state.satisfied === true ? 'on' : state.satisfied === false ? 'failed' : 'warn';
+    const range = formatRangeText(declared, true);
     return {
       text:
         state.satisfied === true ? t('compatOk') : state.satisfied === false ? t('compatBad') : t('compatUnknown'),
       reason,
-      tone: state.satisfied === true ? 'on' : state.satisfied === false ? 'failed' : 'warn',
-      range: formatRangeText(declared, true),
+      tone,
+      range,
+      title: compatTagTitle(reason, range, tone),
     };
   };
 
@@ -356,7 +373,7 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
     const info = compatInfo(panelId, item);
     // 行内徽标比详情窄，读取中只说「读取中」，详情里用完整句子。
     const text = info.tone === 'reading' ? t('compatReadingShort') : info.text;
-    return React.createElement('span', { className: 'ss-tag ' + info.tone, title: info.reason }, text);
+    return React.createElement('span', { className: 'ss-tag ' + info.tone, title: info.title }, text);
   };
 
   const compatDetailNode = (compat: PluginCompatInfo): unknown => {

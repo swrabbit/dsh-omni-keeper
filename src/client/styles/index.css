@@ -152,10 +152,12 @@ body{--ss-chrome-top:var(--dsh-frame-chrome-top, var(--dsh-windows-titlebar-heig
 .ss-filterbar .ss-chip.ss-expandall:active:not(:disabled){background:color-mix(in srgb, var(--dsw-alias-label-primary) 12%, var(--dsw-alias-bg-base))}
 .ss-plugintoolbar{position:sticky;top:0;z-index:2;box-sizing:border-box;width:100%;max-width:968px;margin:0 auto;background:var(--dsw-alias-bg-base)}
 .ss-plugintoolbarcard{box-sizing:border-box;width:100%;padding:12px 14px;background:var(--dsw-alias-bg-layer-1);border:var(--ss-line-w) solid var(--ss-line);border-radius:10px 10px 0 0}
-.ss-plugintoolbar .ss-searchrow{margin:0;padding-right:0}
+.ss-plugintoolbar .ss-searchrow{margin:0;padding-right:10px}
 .ss-plugintoolbar .ss-input{background:color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l2);padding:7px 10px}
 .ss-plugintoolbar .ss-filterbar{margin:12px 0 0;padding-right:0}
 .ss-plugintoolbar .ss-searchrow{background:color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l2)}
+/* 原生搜索框清除按钮：悬停显示小手 */
+input[type="search"]::-webkit-search-cancel-button{cursor:pointer}
 .ss-chip:disabled{opacity:.5;cursor:not-allowed}
 .ss-tabs{display:flex;gap:2px;border-bottom:var(--ss-line-w) solid var(--ss-line);margin-bottom:16px}
 .ss-tab{appearance:none;background:none;border:none;border-bottom:2px solid transparent;color:var(--dsw-alias-label-secondary);padding:8px 12px;font-size:13px;font-family:inherit;cursor:pointer;transition:color .18s ease,border-color .18s ease}

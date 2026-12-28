@@ -103,7 +103,6 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
             {
               type: 'button',
               className: 'ss-modalclose',
-              title: t('close'),
               'aria-label': t('close'),
               onClick: onCancel,
             },
@@ -266,7 +265,6 @@ export function ExportDialog(props: ExportDialogProps) {
         {
           type: 'button',
           className: 'ss-modalclose',
-          title: t('close'),
           'aria-label': t('close'),
           onClick: onCancel,
         },
