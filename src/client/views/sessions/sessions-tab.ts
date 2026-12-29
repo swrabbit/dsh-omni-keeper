@@ -589,11 +589,14 @@ export function SessionsTab(props: SessionsTabDeps) {
                   ),
                 ),
               ),
-              React.createElement(
-                Tip,
-                { text: t('exportMergeHint').replace('{n}', String(selected.size)) },
-                React.createElement('button', { type: 'button', className: 'ss-btn tiny', disabled: busy, onClick: openMergeExport }, t('exportMergeAction')),
-              ),
+              // 合并导出仅在勾选两个及以上会话时出现；单选导出走行内「导出」按钮，避免名不副实且绕开单会话格式。
+              selected.size >= 2
+                ? React.createElement(
+                    Tip,
+                    { text: t('exportMergeHint').replace('{n}', String(selected.size)) },
+                    React.createElement('button', { type: 'button', className: 'ss-btn tiny', disabled: busy, onClick: openMergeExport }, t('exportMergeAction')),
+                  )
+                : null,
               React.createElement(
                 Tip,
                 { text: t('archiveSessionHint') },

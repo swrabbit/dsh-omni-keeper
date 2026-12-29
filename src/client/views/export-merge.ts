@@ -4,6 +4,8 @@
  * `bodies` / `labels` 来自 bridge 的导出结果，按不可信数组处理；`format` 只认
  * `jsonl` / `txt` / `html` 三种，其它值走 Markdown 分支。
  */
+import { HTML_EXPORT_STYLE } from '../../shared/constants.js';
+
 export function mergeExportBodies(bodies: unknown, format: unknown, labels: unknown): string {
   const values = (Array.isArray(bodies) ? bodies : [])
     .map((item: unknown) => String(item == null ? '' : item))
@@ -12,9 +14,29 @@ export function mergeExportBodies(bodies: unknown, format: unknown, labels: unkn
   if (format === 'jsonl') return values.join('\n');
   if (format === 'txt') return values.join('\n\n' + '='.repeat(64) + '\n\n');
   if (format === 'html') {
-    return values
-      .map((item) => item.replace(/^<!doctype[\s\S]*?<body[^>]*>/i, '').replace(/<\/body>[\s\S]*$/i, ''))
-      .join('\n<hr />\n');
+    // 剥掉各会话各自的 doctype/head/body/main 外壳，只保留标题、元信息与消息正文，再统一包一个自包含 HTML 骨架。
+    const inner = values
+      .map((item) => item
+        .replace(/^<!doctype[\s\S]*?<body[^>]*>/i, '')
+        .replace(/^\s*<main[^>]*>/i, '')
+        .replace(/<\/main>\s*<\/body>[\s\S]*$/i, '')
+        .replace(/<\/body>[\s\S]*$/i, '')
+        .trim())
+      .join('\n<hr class="session-divider" />\n');
+    return [
+      '<!doctype html>',
+      '<html lang="zh-CN">',
+      '<head>',
+      '<meta charset="utf-8">',
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+      '<title>合并导出</title>',
+      `<style>${HTML_EXPORT_STYLE}</style>`,
+      '</head>',
+      '<body>',
+      `<main>${inner}</main>`,
+      '</body>',
+      '</html>',
+    ].join('\n');
   }
   const names = Array.isArray(labels) ? labels.slice(0, values.length) : [];
   if (names.length === values.length && names.length > 0) {

@@ -26,22 +26,22 @@ DSH 管家是一个带左侧栏入口的 DSH 插件。它把散落在 DSH 各处
 
 | 会话管理 | 通知中心 |
 | --- | --- |
-| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/01-sessions.png?v=0.6.7) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/02-notifications.png?v=0.6.7) |
+| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/01-sessions.png?v=0.6.8) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/02-notifications.png?v=0.6.8) |
 
 | 插件管理 | 回收站 |
 | --- | --- |
-| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/03-plugins.png?v=0.6.7) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/04-trash.png?v=0.6.7) |
+| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/03-plugins.png?v=0.6.8) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/04-trash.png?v=0.6.8) |
 
 <details>
 <summary>更多界面截图</summary>
 
 | 任务状态通知 | 静音规则 |
 | --- | --- |
-| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.6.7) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.6.7) |
+| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.6.8) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.6.8) |
 
 | 其他已加载插件 | 插件详情 |
 | --- | --- |
-| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/07-plugins-other.png?v=0.6.7) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.6.7) |
+| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/07-plugins-other.png?v=0.6.8) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.6.8) |
 
 </details>
 
@@ -235,9 +235,9 @@ dsh plugin --profile desktop update dsh-omni-keeper@latest
 
 ## 兼容性
 
-- 当前开发与日常验证环境为 **DSH Desktop 0.4.0-rc.1（Windows）**；0.3.0-rc.3 为完整回归版本，更早的 0.2.2-rc 系列仍在支持范围内。
+- 当前开发与日常验证环境为 **DSH Desktop 0.4 系列（Windows）**；0.3.0-rc.3 为完整回归版本，更早的 0.2.2-rc 系列仍在支持范围内。
 - DSH Desktop 目前提供 **Windows 与 macOS** 安装包；Linux 没有桌面端，请使用 `dsh web` 启动的 Web UI，本插件在 Web UI 中同样可用。
-- `package.json` 声明 `engines.dsh: ">=0.2.2-rc.1"`，下限不变，工作区读取与回收站恢复已同时适配 0.3 和 0.4 的接口。**0.3.0-rc.3 已完整回归**（会话读取、内容搜索、快速跳转、统计、通知管理、回收站、导出与插件更新均通过）；**0.4.0-rc.1 已验证**，覆盖插件加载与侧栏入口、会话管理、通知管理、回收站、设置页跳转、备份读取，以及插件检查更新与批量更新等链路。macOS 桌面端与 Web 端尚未做完整回归，0.2.3、0.3.x 及 0.4 后续版本也未逐版验证；遇到平台差异或兼容问题，欢迎提 issue。
+- `package.json` 声明 `engines.dsh: ">=0.2.2-rc.1"`，下限不变，工作区读取与回收站恢复已同时适配 0.3 和 0.4 的接口。**0.3.0-rc.3 已完整回归**（会话读取、内容搜索、快速跳转、统计、通知管理、回收站、导出与插件更新均通过）；**0.4 系列（0.4.0-rc.1、0.4.1-alpha.1）已验证**，覆盖插件加载与侧栏入口、会话管理、会话统计、内容搜索、通知中心与静音 / 防休眠规则、回收站、备份恢复、设置页跳转、插件管理清单与兼容及可更新检测，以及检查更新与批量更新等链路。macOS 桌面端与 Web 端尚未做完整回归，0.2.3、0.3.x 及 0.4 后续版本也未逐版验证；遇到平台差异或兼容问题，欢迎提 issue。
 - 插件页会显示自身的兼容状态（兼容 / 不兼容 / 未声明 / 未知）；判定基于 `engines.dsh` 与 semver 范围。
 
 ### 注意事项
@@ -251,7 +251,11 @@ dsh plugin --profile desktop update dsh-omni-keeper@latest
 
 ## 更新日志
 
-### 未发布
+### 0.6.8 - 2026-12-29
+**新增**
+
+- 会话内容搜索框新增清除关键词按钮，便于快速清空输入与搜索结果。
+- 合并导出新增 HTML 网页格式，多个会话可汇总为单个网页文件。
 
 **优化**
 
@@ -259,26 +263,16 @@ dsh plugin --profile desktop update dsh-omni-keeper@latest
 - 去掉确认、快速跳转与导出弹窗右上角关闭按钮的悬停文字提示。
 - 为会话删除与回收站相关的确认弹窗补上右上角关闭按钮。
 - 优化插件列表兼容标签的悬停提示，已声明兼容范围时一并展示具体范围。
+- 优化搜索与统计抽屉标题文案，功能更易辨识。
+- 回收站多选时显示已选会话的总体积，便于判断清理范围。
+- 补充回收站保留说明，明确内容不会自动清除、彻底删除后不可恢复。
+- 合并导出仅在勾选两个及以上会话时显示，单选导出走行内导出。
+- 回顶按钮悬停时保持原有透明度，不再随悬停变实。
 
 **修复**
 
 - 执行全部更新时，部分第三方插件行内的更新进度状态未能正确显示。
-
-### 0.6.7 - 2026-12-28
-**新增**
-
-- 插件管理支持一键更新全部可更新插件：确认后依次安装，结束汇总成功与失败结果，失败项可重试。
-
-**优化**
-
-- 优化插件列表的禁用图标，改为圆圈中间一横，与启用的勾选图标风格统一。
-- 优化插件卸载确认弹窗的左上角图标，与卸载按钮图标保持一致。
-- 统一更新提示气泡与更新确认清单中的版本号对比排版，新旧版本对齐、箭头两侧间距一致。
-
-**修复**
-
-- 适配 DSH 0.4 的工作区存储方式，会话列表里的工作区路径与「打开路径」恢复正常。
-- 修复原工作区已不存在时，从回收站恢复会话可能无法重新挂回工作区的问题。
+- 修复批量更新收尾后，部分插件行内「更新完成」标签残留不消失的问题。
 
 更早版本见 [CHANGELOG.md](https://github.com/swrabbit/dsh-omni-keeper/blob/main/CHANGELOG.md) 与 [GitHub Releases](https://github.com/swrabbit/dsh-omni-keeper/releases)。
 

@@ -115,7 +115,12 @@ export function loadSessionStats() {
 }
 
 export function loadMergeExport() {
-  const code = extractFunction(clientSrc, 'mergeExportBodies');
+  /* HTML_EXPORT_STYLE 是含 CSS 分号的长字符串，抠常量会被第一个分号截断；
+     这里只验证合并拼接逻辑，样式值用 stub 注入即可，真实样式由单会话导出侧保证。 */
+  const code = [
+    'const HTML_EXPORT_STYLE = "color-scheme stub";',
+    extractFunction(clientSrc, 'mergeExportBodies'),
+  ].join('\n');
   return new Function(`${code}\nreturn { mergeExportBodies };`)();
 }
 

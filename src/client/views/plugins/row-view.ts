@@ -818,6 +818,14 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
     const failed: Array<{ target: PluginUpdateAllTarget; message: string }> = [];
     // 点「后台继续」后不再逐个抢弹窗，安装队列仍在跑，全部结束时再给汇总。
     let observe = true;
+    // 当前正在安装的包 requestId：晚到的进度响应据此丢弃，避免收尾清空后又被写回。
+    let activeRequestId = '';
+    // 收尾兜底清除进度：覆盖本地进度轮询的晚到响应窗口，对齐单项更新的兜底定时器。
+    let phaseCleanupTimer: ReturnType<typeof setTimeout> | null = null;
+    if (phaseCleanupTimer) {
+      clearTimeout(phaseCleanupTimer);
+      phaseCleanupTimer = null;
+    }
 
     for (let index = 0; index < list.length; index += 1) {
       const target = list[index];
@@ -826,6 +834,7 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
       // 进度认领口径与单个更新一致：按 entryId 或模块名对齐清单行，避免入口 id 带前缀时认领不到。
       const rowKey = target.entryId || target.moduleName;
       const requestId = 'all-' + Date.now().toString(36) + '-' + index;
+      activeRequestId = requestId;
       const startedAt = Date.now();
       setUpdateElapsed(0);
       setUpdatePhase({ requestId, key: rowKey, step: 'checking', startedAt, updatedAt: startedAt });
@@ -853,6 +862,8 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
         void bridge
           .api('updateProgress', { requestId })
           .then((progress) => {
+            // 已切到下一个包或整批结束（activeRequestId 已清空）时，晚到响应直接丢弃。
+            if (activeRequestId !== requestId) return;
             if (progress && typeof progress.step === 'string') {
               setUpdatePhase({ requestId, key: rowKey, step: progress.step, startedAt, updatedAt: Date.now() });
             }
@@ -881,10 +892,18 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
       }
     }
 
+    activeRequestId = '';
     setUpdatingKey('');
     setUpdatePhase(null);
     setUpdateElapsed(0);
     setUpdateRegistry('');
+    // 兜底再清一次：晚到的进度响应在窗口期内回来时，代际已不符会被守卫丢弃；
+    // 这里延迟清零，确保「更新完成」徽标不会残留在行内。
+    if (phaseCleanupTimer) clearTimeout(phaseCleanupTimer);
+    phaseCleanupTimer = setTimeout(() => {
+      if (activeRequestId === '') setUpdatePhase(null);
+      phaseCleanupTimer = null;
+    }, 500);
     void bridge
       .api('pluginInventory', { refresh: true })
       .then((next) => {

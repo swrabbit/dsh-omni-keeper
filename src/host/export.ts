@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { contentReasoningOf, contentTextOf, hasZstd, listSessionDirs, readEventsViaPersistence, readZstdText, sessionLogFile } from './sessions-read.js';
 import { asRecord, assertSessionId, fail } from './state.js';
-import { EXPORT_MIME } from '../shared/constants.js';
+import { EXPORT_MIME, HTML_EXPORT_STYLE } from '../shared/constants.js';
 import { normalizeExportFormat } from '../shared/defaults.js';
 import type { ExportFormat } from '../types/state.js';
 
@@ -179,24 +179,7 @@ export function buildHtmlExport(meta: ExportMeta, blocks: TranscriptBlock[], mes
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(meta.title)}</title>
-<style>
-:root{color-scheme:light dark;--bg:#f7f7f8;--card:#ffffff;--text:#1c1c1e;--muted:#6b6b70;--border:#e3e3e6;--user:#eef2ff;--assistant:#f3f7f3}
-@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1c1c1f;--text:#e6e6ea;--muted:#9a9aa2;--border:#33333a;--user:#23283a;--assistant:#1f2a22}}
-*{box-sizing:border-box}
-body{margin:0;padding:32px 18px 56px;background:var(--bg);color:var(--text);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-main{max-width:860px;margin:0 auto}
-h1{font-size:22px;line-height:1.35;margin:0 0 10px}
-.meta{color:var(--muted);font-size:12px;line-height:1.7;margin:0 0 26px;white-space:pre-line}
-.msg{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin:0 0 14px}
-.msg.user{background:var(--user)}
-.msg.assistant{background:var(--assistant)}
-.role{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
-.text{white-space:pre-wrap;word-break:break-word}
-.reasoning pre, .tools pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;font:12px/1.6 ui-monospace,Consolas,monospace;background:rgba(127,127,127,.08);padding:10px;border-radius:8px}
-details{margin-top:10px;font-size:13px;color:var(--muted)}
-summary{cursor:pointer;font-weight:600}
-details ul{margin:8px 0 0;padding-left:20px}
-</style>
+<style>${HTML_EXPORT_STYLE}</style>
 </head>
 <body>
 <main>

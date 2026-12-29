@@ -25,6 +25,10 @@ export interface TrashTabDeps {
 /** 回收站页：工具条汇总条数与体积，支持多选恢复、彻底删除与清空回收站。 */
 export function TrashTab(props: TrashTabDeps) {
   const { busy, emptyTrash, purgeFromTrash, restoreFromTrash, selected, setSelected, t, toggleSelect, trash, trashSize } = props;
+  // 已选条目的体积汇总，节奏与会话管理多选条一致：条数后用「·」拼占用体积。
+  const selectedSize = trash
+    .filter((entry) => selected.has(entry.sessionId))
+    .reduce((sum, entry) => sum + (Number(entry.sizeBytes) || 0), 0);
   return (
     React.createElement(
       'div',
@@ -117,7 +121,16 @@ export function TrashTab(props: TrashTabDeps) {
             React.createElement(
               'div',
               { className: 'ss-toolbar', style: { marginBottom: 0 } },
-              React.createElement('span', { className: 'ss-kpis' }, t('selectedN').replace('{n}', String(selected.size))),
+              React.createElement(
+                'span',
+                { className: 'ss-kpis' },
+                React.createElement(
+                  React.Fragment,
+                  null,
+                  React.createElement('b', null, t('selectedN').replace('{n}', String(selected.size))),
+                  React.createElement('span', null, ' · ', fmtBytes(selectedSize)),
+                ),
+              ),
               React.createElement('button', { type: 'button', className: 'ss-btn', disabled: busy, onClick: () => restoreFromTrash([...selected].filter((id) => trash.some((entry) => entry.sessionId === id))) }, t('restore')),
               React.createElement('button', { type: 'button', className: 'ss-btn danger', disabled: busy, onClick: () => purgeFromTrash([...selected].filter((id) => trash.some((entry) => entry.sessionId === id))) }, t('purge')),
               React.createElement('button', { type: 'button', className: 'ss-btn ghost', onClick: () => setSelected(new Set()) }, t('clearSelection')),

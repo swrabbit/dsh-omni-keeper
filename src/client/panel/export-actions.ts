@@ -23,8 +23,8 @@ export const EXPORT_FORMATS: ExportFormatRow[] = [
   { id: 'zstd', labelKey: 'exportFormatZstd', hintKey: 'exportFormatZstdHint' },
 ];
 
-/** 合并导出支持的格式：只有纯文本类能拼接。 */
-export const MERGE_EXPORT_FORMATS: string[] = ['md', 'txt', 'jsonl'];
+/** 合并导出支持的格式：文本类与 HTML 可以拼成一个文件；原始 zstd 是二进制，不纳入合并。 */
+export const MERGE_EXPORT_FORMATS: string[] = ['md', 'txt', 'html', 'jsonl'];
 
 /** 状态摘要只需要三个布尔位。 */
 export interface StatsStatusSessionLike {
@@ -213,7 +213,8 @@ export function createExportActions(deps: ExportActionsDeps) {
       return;
     }
     const items = sessions.filter((session) => selected.has(session.id));
-    if (items.length === 0) return;
+    // 合并导出面向多个会话；单选应走行内单会话导出，这里兜底直接返回。
+    if (items.length < 2) return;
     setExportTarget(null);
     setExportMerge(items);
     const preferred = defaultExportFormat();
@@ -251,9 +252,11 @@ export function createExportActions(deps: ExportActionsDeps) {
       return;
     }
     const content = mergeExportBodies(bodies, exportFormat, labels);
-    const mime = exportFormat === 'jsonl'
-      ? 'application/jsonl;charset=utf-8'
-      : exportFormat === 'txt' ? 'text/plain;charset=utf-8' : 'text/markdown;charset=utf-8';
+    const mime = exportFormat === 'html'
+      ? 'text/html;charset=utf-8'
+      : exportFormat === 'jsonl'
+        ? 'application/jsonl;charset=utf-8'
+        : exportFormat === 'txt' ? 'text/plain;charset=utf-8' : 'text/markdown;charset=utf-8';
     const saved = await bridge.download(mergeExportFileName(exportFormat), content, mime);
     if (!saved) {
       setBusy(false);
