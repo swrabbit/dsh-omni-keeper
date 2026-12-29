@@ -226,6 +226,10 @@ input[type="search"]::-webkit-search-cancel-button{cursor:pointer}
 .ss-searchrow{display:flex;align-items:center;gap:8px;border:var(--ss-line-w) solid var(--ss-line);background:var(--dsw-alias-bg-layer-1);border-radius:9px;padding:0 10px;height:34px;flex:none}
 .ss-searchrow:focus-within{border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 34%,var(--dsw-alias-bg-layer-1))}
 .ss-searchrow input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px}
+.ss-searchclear{flex:none;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border:none;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background .15s ease,color .15s ease}
+.ss-searchclear svg{display:block}
+.ss-searchclear:hover{background:var(--dsw-alias-interactive-bg-hover, var(--ss-surface-hover));color:var(--dsw-alias-label-primary)}
+.ss-searchclear:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:2px}
 .ss-searchfilters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
 .ss-searchchip{flex:none;display:inline-flex;align-items:center;justify-content:center;height:28px;border:var(--ss-line-w) solid var(--ss-line);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;line-height:1;padding:0 10px;border-radius:999px;cursor:pointer}
 .ss-searchchip:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
@@ -1145,6 +1149,7 @@ body[data-ds-dark-theme] .ss-notifytoggle:hover{background:var(--dsw-alias-bg-la
 body[data-ds-dark-theme] .ss-notifylogrow:hover{background:var(--dsw-alias-bg-layer-1)}
 body[data-ds-dark-theme] .ss-notifylogrow:not(.unread):hover{background:var(--dsw-alias-bg-layer-1)}
 body[data-ds-dark-theme] .ss-qj-close:hover{background:var(--dsw-alias-bg-layer-2)}
+body[data-ds-dark-theme] .ss-searchclear:hover{background:var(--dsw-alias-bg-layer-2)}
 body[data-ds-dark-theme] .ss-qj-item:hover,body[data-ds-dark-theme] .ss-qj-item.active{background:var(--dsw-alias-bg-layer-2)}
 body[data-ds-dark-theme] .ss-kbdclear:hover{background:var(--dsw-alias-bg-layer-2)}
 body[data-ds-dark-theme] .ss-kbdrow .ss-btn.ghost.ss-kbdreset:hover:not(:disabled){background:var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2))}

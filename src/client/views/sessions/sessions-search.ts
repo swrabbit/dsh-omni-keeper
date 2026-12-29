@@ -7,7 +7,7 @@
 import { React } from '../../core/react.js';
 import { cx, fmtStamp, workspaceName } from '../../core/format.js';
 import { MenuSelect } from '../../ui/primitives.js';
-import { SearchIcon } from '../../ui/icons.js';
+import { CloseIcon, SearchIcon } from '../../ui/icons.js';
 import type { SessionListRow } from './sessions-tab.js';
 
 /** 一条内容命中：宿主返回的字段，只保证 sessionId 是字符串；role 为 title 表示命中会话标题。 */
@@ -161,7 +161,19 @@ export function SearchBody(props: SearchBodyDeps) {
       }),
       searchBusy
         ? React.createElement('span', { className: 'spinner', 'aria-hidden': 'true' })
-        : null,
+        : searchQuery
+          ? React.createElement(
+              'button',
+              {
+                type: 'button',
+                className: 'ss-searchclear',
+                'aria-label': t('searchClear'),
+                onMouseDown: (event: { preventDefault(): void }) => event.preventDefault(),
+                onClick: () => setSearchQuery(''),
+              },
+              React.createElement(CloseIcon, { size: 15 }),
+            )
+          : null,
     ),
     React.createElement(
       'div',
